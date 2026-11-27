@@ -158,6 +158,8 @@ def test_feishu_sharing_requires_link_read_permission(monkeypatch, tmp_path) -> 
 
     fake = FakeClient()
     monkeypatch.setenv("CONDENSEIT_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("FEISHU_DIGEST_DOCUMENT_ID", raising=False)
+    monkeypatch.delenv("FEISHU_DIGEST_DOCUMENT_URL", raising=False)
     monkeypatch.setattr(
         "condenseit.publishers.delivery.httpx.Client", lambda **kwargs: fake
     )
@@ -211,6 +213,8 @@ def test_feishu_sharing_verification_rejects_private_document(
             return httpx.Response(200, json=data, request=httpx.Request(method, url))
 
     monkeypatch.setenv("CONDENSEIT_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("FEISHU_DIGEST_DOCUMENT_ID", raising=False)
+    monkeypatch.delenv("FEISHU_DIGEST_DOCUMENT_URL", raising=False)
     monkeypatch.setattr(
         "condenseit.publishers.delivery.httpx.Client", lambda **kwargs: FakeClient()
     )

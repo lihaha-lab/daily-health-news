@@ -7,105 +7,69 @@ evidence, until a human checks the original source and diagnosis.
 
 import json
 import re
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from condenseit.config import (
-    GoogleNewsSearchConfig,
     HealthReviewConfig,
-    SearchMatrixConfig,
 )
 
 _EVENT_CLUES = (
-    "突发疾病", "突然倒地", "突然晕倒", "抢救无效", "因病去世",
-    "突然离世", "因公殉职", "不幸去世", "英年早逝",
+    "突发疾病",
+    "突然倒地",
+    "突然晕倒",
+    "抢救无效",
+    "因病去世",
+    "突然离世",
+    "因公殉职",
+    "不幸去世",
+    "英年早逝",
 )
 _PERSON_EVENT_WORDS = (
-    *_EVENT_CLUES, "猝死", "去世", "死亡", "殉职", "倒地", "抢救",
+    *_EVENT_CLUES,
+    "猝死",
+    "去世",
+    "死亡",
+    "殉职",
+    "倒地",
+    "抢救",
 )
 _PERSON_WORDS = (
-    "岁", "男子", "女子", "居民", "民警", "辅警", "干部", "教师", "医生",
-    "消防员", "公务员", "交警", "护士", "教授", "演员", "歌手", "企业家",
-    "企业负责人", "工作人员",
+    "岁",
+    "男子",
+    "女子",
+    "居民",
+    "民警",
+    "辅警",
+    "干部",
+    "教师",
+    "医生",
+    "消防员",
+    "公务员",
+    "交警",
+    "护士",
+    "教授",
+    "演员",
+    "歌手",
+    "企业家",
+    "企业负责人",
+    "工作人员",
 )
 _SENSITIVE_CLAIMS = (
-    "心梗", "心肌梗死", "心脏骤停", "心源性猝死", "脑梗", "脑出血",
-    "脑卒中", "卒中", "猝死", "死亡", "去世",
+    "心梗",
+    "心肌梗死",
+    "心脏骤停",
+    "心源性猝死",
+    "脑梗",
+    "脑出血",
+    "脑卒中",
+    "卒中",
+    "猝死",
+    "死亡",
+    "去世",
 )
-
-
-def matrix_queries(
-    config: SearchMatrixConfig,
-    *,
-    on_date: date | None = None,
-) -> list[GoogleNewsSearchConfig]:
-    """Rotate bounded three-dimensional searches across configured media."""
-    if not (
-        config.enabled and config.identities and config.events and config.media
-    ):
-        return []
-    day = (on_date or datetime.now(UTC).date()).toordinal()
-    searches: list[GoogleNewsSearchConfig] = []
-    for offset in range(min(config.max_queries_per_run, len(config.media))):
-        medium = config.media[(day + offset) % len(config.media)]
-        identity_start = (day * 3 + offset * 3) % len(config.identities)
-        event_start = (day * 2 + offset * 2) % len(config.events)
-        identities = [
-            config.identities[(identity_start + index) % len(config.identities)]
-            for index in range(min(3, len(config.identities)))
-        ]
-        events = [
-            config.events[(event_start + index) % len(config.events)]
-            for index in range(min(2, len(config.events)))
-        ]
-        if config.event_clues:
-            events.append(config.event_clues[(day + offset) % len(config.event_clues)])
-        identity_group = " OR ".join(f'"{word}"' for word in identities)
-        event_group = " OR ".join(f'"{word}"' for word in events)
-        # The publisher's allowlisted site is the third search dimension.
-        domain = medium.domains[0].lower().lstrip(".")
-        searches.append(
-            GoogleNewsSearchConfig(
-                query=(
-                    f"site:{domain} ({identity_group}) ({event_group}) "
-                    f"when:{config.lookback_days}d"
-                ),
-                language="zh",
-                country="CN",
-                category="地方人物健康事件",
-                publisher=medium.name,
-                publisher_domains=medium.domains,
-                region=medium.region,
-                trust_tier="reputable",
-                publication_mode="direct",
-            )
-        )
-    remaining = min(len(config.media), config.max_queries_per_run - len(searches))
-    for offset in range(remaining):
-        if not config.general_events:
-            break
-        medium = config.media[(day + offset) % len(config.media)]
-        domain = medium.domains[0].lower().lstrip(".")
-        general_group = " OR ".join(config.general_events)
-        searches.append(
-            GoogleNewsSearchConfig(
-                query=(
-                    f"site:{domain} ({general_group}) "
-                    f"when:{config.lookback_days}d"
-                ),
-                language="zh",
-                country="CN",
-                category="地方心脑血管新闻",
-                publisher=medium.name,
-                publisher_domains=medium.domains,
-                region=medium.region,
-                trust_tier="reputable",
-                publication_mode="direct",
-            )
-        )
-    return searches
 
 
 def _published_at(article: dict[str, Any]) -> datetime | None:
@@ -115,6 +79,11 @@ def _published_at(article: dict[str, Any]) -> datetime | None:
     except ValueError:
         return None
     return published.replace(tzinfo=published.tzinfo or UTC).astimezone(UTC)
+
+
+def _source_text_before_disclaimer(content: str, markers: list[str]) -> str | None:
+    positions = [content.index(marker) for marker in markers if marker in content]
+    return content[: min(positions)].strip() if positions else None
 
 
 def prior_digest_urls(
@@ -131,9 +100,12 @@ def prior_digest_urls(
             created = datetime.fromisoformat(
                 str(digest.get("created_at") or "").replace("Z", "+00:00")
             )
-            if created.replace(tzinfo=created.tzinfo or UTC).astimezone(
-                ZoneInfo(timezone)
-            ).date() >= today:
+            if (
+                created.replace(tzinfo=created.tzinfo or UTC)
+                .astimezone(ZoneInfo(timezone))
+                .date()
+                >= today
+            ):
                 continue
             stats = json.loads(str(digest.get("stats_json") or "{}"))
         except (ValueError, TypeError):
@@ -183,6 +155,9 @@ def review_health_candidates(
         body_topic = len(body_signals) >= 2
         person = any(word in title for word in _PERSON_WORDS)
         event = any(word in original for word in _PERSON_EVENT_WORDS)
+        contributor_text = _source_text_before_disclaimer(
+            content, config.contributor_markers
+        )
 
         if not title or not host or urlsplit(str(article.get("url"))).scheme != "https":
             status, reason = "rejected", "missing_title_or_original_https_url"
@@ -192,7 +167,12 @@ def review_health_candidates(
             status, reason = "review", "publication_date_unconfirmed"
         elif published is not None and published > now + timedelta(hours=1):
             status, reason = "review", "publication_date_in_future"
-        elif any(marker in content for marker in config.contributor_markers):
+        elif content.count("\ufffd") >= 5:
+            status, reason = "review", "corrupted_source_text"
+        elif (
+            contributor_text is not None
+            and len(contributor_text) < config.minimum_source_text_chars
+        ):
             status, reason = "review", "contributor_content_requires_attribution_review"
         elif not title_topic and person and event:
             status, reason = "review", "event_lead_without_confirmed_diagnosis"
@@ -233,19 +213,23 @@ def select_recent_articles(
     now = now or datetime.now(UTC)
     selected: list[dict[str, Any]] = []
     seen: set[str] = set()
+    target = min(config.target_articles, max_articles)
+    newest_first = sorted(
+        ranked,
+        key=lambda article: _published_at(article) or datetime.min.replace(tzinfo=UTC),
+        reverse=True,
+    )
     for hours in config.selection_windows_hours:
         cutoff = now - timedelta(hours=hours)
-        for article in ranked:
+        for article in newest_first:
             url = str(article.get("url") or "")
             published = _published_at(article)
             if url in seen or published is None or published < cutoff:
                 continue
             selected.append(article)
             seen.add(url)
-            if len(selected) >= max_articles:
+            if len(selected) >= target:
                 return selected
-        if len(selected) >= config.target_articles:
-            break
     return selected
 
 

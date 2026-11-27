@@ -103,6 +103,14 @@ export const api = {
 
   // Sources
   listSources: () => request<Source[]>('GET', '/api/sources'),
+  sourceCatalog: () => request<{
+    enabled: boolean;
+    records?: number;
+    active_accounts?: number;
+    version?: string;
+    lookback_days?: number;
+    max_accounts_per_run?: number;
+  }>('GET', '/api/source-catalog'),
   addSource: (data: FormData) =>
     request<{ ok: boolean }>('POST', '/api/sources', data),
   updateSource: (id: number, data: FormData) =>

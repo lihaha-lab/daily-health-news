@@ -7,7 +7,7 @@ import secrets
 from typing import Any
 from urllib.parse import quote, quote_plus
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
@@ -17,7 +17,6 @@ from fastapi.responses import (
 
 from condenseit.api_urls import youtube_channel_feed_url
 from condenseit.config import load_config
-from condenseit.pipeline.health_review import matrix_queries
 from condenseit.providers.openrouter_models import pick_cheapest_text_model
 from condenseit.services.ollama_client import (
     ollama_delete,
@@ -29,6 +28,7 @@ from condenseit.store.database import ContentStore
 from condenseit.store.opml import build_opml, parse_opml_outlines
 from condenseit.store.secure_keys import SecureKeyStore
 from condenseit.store.sources import SourceRegistry
+from condenseit.store.wechat_catalog import load_wechat_catalog
 from condenseit.web.templating import page_context, templates
 
 _TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
@@ -276,24 +276,57 @@ def create_admin_router(
     def _merged():
         return apply_db_settings(load_config(config_path), store)
 
+    def _source_rows():
+        current = load_config(config_path)
+        if current.wechat_sources.enabled:
+            sources.seed_from_config(current)
+        return sources.list_all()
+
+    def _editable_sources():
+        if load_config(config_path).wechat_sources.enabled:
+            raise HTTPException(
+                409, "Edit the YAML account catalog to change health news sources"
+            )
+
+    @router.get("/api/source-catalog", response_model=None)
+    async def api_source_catalog() -> JSONResponse:
+        settings = load_config(config_path).wechat_sources
+        if not settings.enabled:
+            return JSONResponse({"enabled": False})
+        catalog = load_wechat_catalog(settings.catalog_path)
+        return JSONResponse(
+            {
+                "enabled": True,
+                "records": len(catalog.accounts),
+                "active_accounts": len(catalog.active_accounts()),
+                "version": str(catalog.meta.get("version") or ""),
+                "lookback_days": settings.lookback_days,
+                "max_accounts_per_run": settings.max_accounts_per_run,
+            }
+        )
+
     def _sources_table_response(request: Request) -> HTMLResponse:
         return templates.TemplateResponse(
             request,
-            "partials/sources_table_inner.html",
+            "wechat_sources_table.html"
+            if config.wechat_sources.enabled
+            else "partials/sources_table_inner.html",
             page_context(
                 request,
                 "Sources",
                 "sources",
                 digests=_digests(),
-                sources=sources.list_all(),
+                sources=_source_rows(),
             ),
         )
 
     @router.get("/api/sources", response_model=None)
     async def api_list_sources() -> JSONResponse:
-        return JSONResponse([dict(s) for s in sources.list_all()])
+        return JSONResponse([dict(s) for s in _source_rows()])
 
-    @router.post("/api/sources", response_model=None)
+    @router.post(
+        "/api/sources", response_model=None, dependencies=[Depends(_editable_sources)]
+    )
     async def api_add_source(request: Request) -> JSONResponse:
         payload = await _read_source_payload(request)
         source_type = str(payload["source_type"])
@@ -342,7 +375,11 @@ def create_admin_router(
             resp["note"] = conversion_note
         return JSONResponse(resp)
 
-    @router.put("/api/sources/{source_id}", response_model=None)
+    @router.put(
+        "/api/sources/{source_id}",
+        response_model=None,
+        dependencies=[Depends(_editable_sources)],
+    )
     async def api_update_source(source_id: int, request: Request) -> JSONResponse:
         payload = await _read_source_payload(request)
         error = _source_payload_error(payload)
@@ -384,12 +421,20 @@ def create_admin_router(
             resp["note"] = conversion_note
         return JSONResponse(resp)
 
-    @router.delete("/api/sources/{source_id}", response_model=None)
+    @router.delete(
+        "/api/sources/{source_id}",
+        response_model=None,
+        dependencies=[Depends(_editable_sources)],
+    )
     async def api_delete_source(source_id: int) -> JSONResponse:
         sources.delete(source_id)
         return JSONResponse({"ok": True})
 
-    @router.patch("/api/sources/{source_id}/toggle", response_model=None)
+    @router.patch(
+        "/api/sources/{source_id}/toggle",
+        response_model=None,
+        dependencies=[Depends(_editable_sources)],
+    )
     async def api_toggle_source(source_id: int, body: dict[str, Any]) -> JSONResponse:
         """Enable or disable a source. Body: ``{"enabled": true|false}``."""
         if "enabled" not in body:
@@ -397,7 +442,11 @@ def create_admin_router(
         sources.toggle(source_id, bool(body["enabled"]))
         return JSONResponse({"ok": True})
 
-    @router.post("/api/sources/import-opml", response_model=None)
+    @router.post(
+        "/api/sources/import-opml",
+        response_model=None,
+        dependencies=[Depends(_editable_sources)],
+    )
     async def api_import_opml(file: UploadFile = File(...)) -> JSONResponse:
         raw = await file.read()
         text = raw.decode("utf-8", errors="replace")
@@ -830,6 +879,9 @@ def create_admin_router(
         audit = stats.get("items", []) if isinstance(stats, dict) else []
         counts = stats.get("counts", {}) if isinstance(stats, dict) else {}
         reason_labels = {
+            "previously_collected_story": "已采集过同一新闻",
+            "risk_factor_quota": "辅助主题名额已满",
+            "account_search_candidate": "公众号候选摘录",
             "missing_title_or_original_https_url": "缺少标题或原文链接",
             "used_in_previous_digest": "前几天的简报已使用",
             "publication_date_unconfirmed": "发布时间未确认",
@@ -847,21 +899,25 @@ def create_admin_router(
             "topic_and_source_metadata_present": "通过自动主题和来源信息检查",
             "insufficient_original_article_text": "原文内容不足，无法自动核验",
         }
-        audit_rows = [
-            {
-                **item,
-                "status_label": {
-                    "ready": "候选",
-                    "review": "待核验",
-                    "rejected": "排除",
-                }.get(str(item.get("status")), "未知"),
-                "reason_label": reason_labels.get(
-                    str(item.get("reason")), str(item.get("reason") or "")
-                ),
-            }
-            for item in audit
-            if isinstance(item, dict)
-        ] if isinstance(audit, list) else []
+        audit_rows = (
+            [
+                {
+                    **item,
+                    "status_label": {
+                        "ready": "候选",
+                        "review": "待核验",
+                        "rejected": "排除",
+                    }.get(str(item.get("status")), "未知"),
+                    "reason_label": reason_labels.get(
+                        str(item.get("reason")), str(item.get("reason") or "")
+                    ),
+                }
+                for item in audit
+                if isinstance(item, dict)
+            ]
+            if isinstance(audit, list)
+            else []
+        )
         return templates.TemplateResponse(
             request,
             "health_review.html",
@@ -875,7 +931,9 @@ def create_admin_router(
                 audit=audit_rows,
                 counts=counts if isinstance(counts, dict) else {},
                 flow=stats.get("flow", {}) if isinstance(stats, dict) else {},
-                queries=[item.query for item in matrix_queries(config.search_matrix)],
+                queries=[
+                    row["name"] for row in _source_rows() if row["type"] == "wechat"
+                ],
             ),
         )
 
@@ -885,13 +943,13 @@ def create_admin_router(
             return _sources_table_response(request)
         return templates.TemplateResponse(
             request,
-            "sources.html",
+            "wechat_sources.html" if config.wechat_sources.enabled else "sources.html",
             page_context(
                 request,
                 "Sources",
                 "sources",
                 digests=_digests(),
-                sources=sources.list_all(),
+                sources=_source_rows(),
             ),
         )
 
@@ -899,7 +957,9 @@ def create_admin_router(
     async def sources_table(request: Request) -> HTMLResponse:
         return _sources_table_response(request)
 
-    @router.post("/admin/sources", response_model=None)
+    @router.post(
+        "/admin/sources", response_model=None, dependencies=[Depends(_editable_sources)]
+    )
     async def sources_add(
         request: Request,
         source_type: str = Form(...),
@@ -944,7 +1004,11 @@ def create_admin_router(
             return _sources_table_response(request)
         return RedirectResponse("/admin/sources", status_code=303)
 
-    @router.post("/admin/sources/{source_id}/delete", response_model=None)
+    @router.post(
+        "/admin/sources/{source_id}/delete",
+        response_model=None,
+        dependencies=[Depends(_editable_sources)],
+    )
     async def sources_delete(
         request: Request,
         source_id: int,
@@ -954,7 +1018,11 @@ def create_admin_router(
             return _sources_table_response(request)
         return RedirectResponse("/admin/sources", status_code=303)
 
-    @router.post("/admin/sources/import-opml", response_model=None)
+    @router.post(
+        "/admin/sources/import-opml",
+        response_model=None,
+        dependencies=[Depends(_editable_sources)],
+    )
     async def sources_import_opml(
         request: Request,
         file: UploadFile = File(...),

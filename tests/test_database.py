@@ -4,6 +4,7 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from condenseit.cli import cli
+from condenseit.config import AppConfig
 from condenseit.store.database import ContentStore
 
 
@@ -134,6 +135,7 @@ def test_disabled_rss_domain_is_removed_from_cached_articles() -> None:
 
     pipeline = object.__new__(DigestPipeline)
     pipeline.sources = FakeSources()
+    pipeline.config = AppConfig()
     articles = [
         {"url": "https://www.fda.gov/recall", "title": "FDA"},
         {"url": "https://www.who.int/news", "title": "WHO"},
@@ -206,6 +208,7 @@ def test_cached_search_results_respect_current_source_rules() -> None:
 
     pipeline = object.__new__(DigestPipeline)
     pipeline.sources = FakeSources()
+    pipeline.config = AppConfig()
     articles = [
         {
             "url": "https://mp.weixin.qq.com/story",
@@ -227,7 +230,7 @@ def test_cached_search_results_respect_current_source_rules() -> None:
         },
     ]
 
-    assert [article["title"] for article in
-            pipeline._filter_cached_articles_to_active_sources(articles)] == [
-        "心脏健康提醒"
-    ]
+    assert [
+        article["title"]
+        for article in pipeline._filter_cached_articles_to_active_sources(articles)
+    ] == ["心脏健康提醒"]

@@ -6,7 +6,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from condenseit.config import load_config
 from condenseit.store.database import ContentStore
+from condenseit.store.wechat_catalog import load_wechat_catalog
 from condenseit.web.app import _digest_cost_usd, create_app
 
 # All API routes now require auth. Use the built-in default password via Bearer token.
@@ -43,8 +45,7 @@ def test_health_candidate_review_page(
 ) -> None:
     monkeypatch.setenv("CONDENSEIT_DATA_DIR", str(tmp_path / "data"))
     config_path = (
-        Path(__file__).resolve().parents[1]
-        / "config/topic-packs/health/config.yaml"
+        Path(__file__).resolve().parents[1] / "config/topic-packs/health/config.yaml"
     )
     client = TestClient(create_app(str(config_path)))
 
@@ -52,7 +53,8 @@ def test_health_candidate_review_page(
 
     assert response.status_code == 200
     assert "候选审核" in response.text
-    assert "site:" in response.text
+    assert "公众号来源库" in response.text
+    assert "人民日报" in response.text
 
 
 def test_spa_shell_served_for_ui_routes(
@@ -69,6 +71,29 @@ def test_spa_shell_served_for_ui_routes(
     admin = client.get("/admin/")
     assert admin.status_code == 200
     assert "Admin" in admin.text
+
+
+def test_health_catalog_api_has_no_legacy_sources(monkeypatch, tmp_path):
+    monkeypatch.setenv("CONDENSEIT_DATA_DIR", str(tmp_path / "data"))
+    config = (
+        Path(__file__).resolve().parents[1] / "config/topic-packs/health/config.yaml"
+    )
+    client = TestClient(create_app(str(config)))
+    info = client.get("/api/source-catalog", headers=_AUTH).json()
+    catalog = load_wechat_catalog(load_config(config).wechat_sources.catalog_path)
+    assert info["records"] == len(catalog.accounts)
+    assert info["active_accounts"] == len(catalog.active_accounts())
+    rows = client.get("/api/sources", headers=_AUTH).json()
+    assert len(rows) == len(catalog.active_accounts())
+    assert {row["type"] for row in rows} == {"wechat"}
+    assert (
+        client.patch(
+            f"/api/sources/{rows[0]['id']}/toggle",
+            json={"enabled": False},
+            headers=_AUTH,
+        ).status_code
+        == 409
+    )
 
 
 def test_spa_uses_condenseit_frontend_dist_override(

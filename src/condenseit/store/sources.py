@@ -18,11 +18,13 @@ from condenseit.config import (
     YouTubeChannelConfig,
 )
 from condenseit.store.database import ContentStore
+from condenseit.store.wechat_catalog import load_wechat_catalog
 
 
 class SourceRegistry:
     def __init__(self, store: ContentStore) -> None:
         self.store = store
+        self._catalog_ids: set[str] | None = None
         self._ensure()
 
     def _ensure(self) -> None:
@@ -91,12 +93,14 @@ class SourceRegistry:
         )
 
     def seed_from_config(self, config: AppConfig) -> None:
+        if config.wechat_sources.enabled:
+            self._sync_wechat_catalog(config)
+            return
+        self._catalog_ids = None
         existing_by_url = {
             row["url"]: dict(row) for row in self.store.db["sources"].rows
         }
-        deleted_urls = {
-            row["url"] for row in self.store.db["source_tombstones"].rows
-        }
+        deleted_urls = {row["url"] for row in self.store.db["source_tombstones"].rows}
 
         def _add_if_new(*args: Any, **kwargs: Any) -> None:
             url = kwargs.get("url") if "url" in kwargs else args[4]
@@ -182,6 +186,46 @@ class SourceRegistry:
                 },
             )
 
+    def _sync_wechat_catalog(self, config: AppConfig) -> None:
+        accounts = load_wechat_catalog(
+            config.wechat_sources.catalog_path
+        ).active_accounts()
+        self._catalog_ids = {account.id for account in accounts}
+        existing = {}
+        for row in self.store.db["sources"].rows:
+            extra = json.loads(row.get("extra_json") or "{}")
+            if row["type"] == "wechat" and extra.get("catalog_id") in self._catalog_ids:
+                existing[extra["catalog_id"]] = row
+            elif row["enabled"]:
+                self.store.db["sources"].update(row["id"], {"enabled": 0})
+        for account in accounts:
+            extra = {**account.model_dump(), "catalog_id": account.id}
+            values = {
+                "type": "wechat",
+                "name": account.name,
+                "url": account.search_url,
+                "category": account.category,
+                "priority": 4 - account.authority_score,
+                "enabled": 1,
+                "extra_json": json.dumps(extra, ensure_ascii=False),
+            }
+            row = existing.get(account.id)
+            if row:
+                changes = {
+                    key: value for key, value in values.items() if row.get(key) != value
+                }
+                if changes:
+                    self.store.db["sources"].update(row["id"], changes)
+            else:
+                self.add(
+                    "wechat",
+                    account.name,
+                    account.category,
+                    values["priority"],
+                    account.search_url,
+                    extra=extra,
+                )
+
     def add(
         self,
         source_type: str,
@@ -214,7 +258,16 @@ class SourceRegistry:
         return [dict(r) for r in rows]
 
     def list_all(self) -> list[dict[str, Any]]:
-        return [dict(r) for r in self.store.db["sources"].rows]
+        rows = [dict(r) for r in self.store.db["sources"].rows]
+        if self._catalog_ids is not None:
+            rows = [
+                row
+                for row in rows
+                if row["type"] == "wechat"
+                and json.loads(row.get("extra_json") or "{}").get("catalog_id")
+                in self._catalog_ids
+            ]
+        return rows
 
     def has_type(self, source_type: str) -> bool:
         """Return whether this type has ever been configured in the registry.
@@ -231,9 +284,7 @@ class SourceRegistry:
 
     def delete(self, source_id: int) -> None:
         source = self.store.db["sources"].get(source_id)
-        self.store.db["source_tombstones"].insert(
-            {"url": source["url"]}, replace=True
-        )
+        self.store.db["source_tombstones"].insert({"url": source["url"]}, replace=True)
         self.store.db["sources"].delete(source_id)
 
     def toggle(self, source_id: int, enabled: bool) -> None:

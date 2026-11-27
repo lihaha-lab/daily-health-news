@@ -116,7 +116,9 @@ def create_app(config_path: str | None = None) -> FastAPI:
     config = load_config(config_path)
     store = ContentStore()
     config = apply_db_settings(config, store)
-    job_manager = DigestJobManager(config_path, store=store)
+    job_manager = DigestJobManager(
+        config_path, store=store, manual_review_only=config.wechat_sources.manual_only
+    )
     spa_dist = _frontend_dist_dir()
     relevance = config.relevance
     preferences = PreferenceEngine(
@@ -147,6 +149,8 @@ def create_app(config_path: str | None = None) -> FastAPI:
 
     def _is_scheduler_enabled() -> bool:
         """Check DB setting first, then fall back to env var."""
+        if config.wechat_sources.manual_only:
+            return False
         db_val = store.get_setting("scheduler_enabled", "")
         if db_val == "1":
             return True
@@ -893,9 +897,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
                     store.set_setting(key, val)
         # Reader profile narrative for the LLM reranker (free text).
         if "profile_summary" in body:
-            store.set_setting(
-                "bootstrap_profile_summary", str(body["profile_summary"])
-            )
+            store.set_setting("bootstrap_profile_summary", str(body["profile_summary"]))
         # Preset label (off / balanced / aggressive / custom) — persisted for
         # UI state only; the actual numeric weights are what the engine uses.
         if "personalization_mode" in body:

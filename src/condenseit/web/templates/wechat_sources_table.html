@@ -1,0 +1,8 @@
+<div class="table-wrap">
+<table>
+  <thead><tr><th>公众号</th><th>类型</th><th>优先级</th><th>搜索</th></tr></thead>
+  <tbody>{% for source in sources %}
+  <tr><td>{{ source.name }}</td><td>{{ source.category }}</td><td>{{ {1:'核心',2:'优先',3:'普通'}.get(source.priority,source.priority) }}</td><td><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">搜公众号</a></td></tr>
+  {% else %}<tr><td colspan="4">暂无启用的公众号</td></tr>{% endfor %}</tbody>
+</table>
+</div>

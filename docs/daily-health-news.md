@@ -1,12 +1,14 @@
 # Daily Health News operations
 
+See the [desktop workflow](health-desktop-workflow.md) for original-article review in WeChat, automatic selections in Feishu, and issue layout for Xiumi.
+
 ## Pipeline
 
-1. Collect RSS and allowlisted Google News publisher pages.
+1. Load the health YAML account catalog and discover matching WeChat article links.
 2. Apply per-source and global keyword, age, and language rules, then require
    an explicit topic term in the original title or source snippet.
-3. Rank and summarize candidates with the configured LLM.
-4. Save the digest and attempt each configured delivery independently.
+3. In review mode, rank candidates using the previous human labels without an LLM.
+4. Write candidates to the Feishu review table; digest generation is paused.
 
 The health topic pack is in `config/topic-packs/health/config.yaml`; its
 editorial policy is in `BRIEFING.md` beside it. Other topics can use a separate
@@ -51,8 +53,8 @@ their respective credentials. They do not send to a personal WeChat account.
 ## Debugging
 
 Use the web pages for Sources, Digest settings, Model settings, Schedule, and
-Run logs. The current `Run digest` button runs the entire pipeline and may
-publish to live destinations; it is not a preview button. The API exposes a
+Run logs. With `review_mode_enabled=1`, `Run digest` fills only the candidate table.
+When review mode is off it may publish a digest to live destinations. The API exposes a
 dry-run mode, but the web UI does not yet provide per-stage preview and
 approval controls. Disable the schedule while experimenting and make one
 configuration change at a time.
@@ -60,7 +62,7 @@ configuration change at a time.
 The health pack's `required_topic_keywords` and `required_title_keywords`
 lists form the hard relevance gate. The latter accepts broader terms only in
 the original headline. Edit them in `config/topic-packs/health/config.yaml`
-to adjust scope, then rebuild the app container. Empty lists disable the gate
+to adjust scope; bind-mounted configuration is read on the next run. Empty lists disable the gate
 for another topic pack.
 The run log's `Required-topic filter` count shows how many candidates survived.
 Old digests already saved or published are not rewritten by a rule change.

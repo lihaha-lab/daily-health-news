@@ -25,6 +25,7 @@ dependencies = [
   "python-multipart>=0.0.9",
   "pyyaml>=6.0",
   "langdetect>=1.0.9",
+  "lxml>=5.0",
   "rich>=13.0",
   # googlenewsdecoder still imports selectolax.parser, removed in 1.0.
   "selectolax>=0.3.25,<1.0",

@@ -88,3 +88,35 @@ def test_google_news_item_rejects_unapproved_redirect(
 
     assert result is None
     assert calls == []
+
+
+def test_google_news_extracts_gbk_publisher_text_from_response_bytes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    url = "https://local.example.cn/story"
+    body = (
+        '<html><head><meta charset="gbk"></head><body><article>'
+        + "高血压患者应按医嘱管理血压，关注心脑血管健康。" * 8
+        + "</article></body></html>"
+    ).encode("gbk")
+    response = httpx.Response(
+        200,
+        headers={"content-type": "text/html"},
+        content=body,
+        request=httpx.Request("GET", url),
+    )
+    collector = GoogleNewsCollector.__new__(GoogleNewsCollector)
+    collector._client = SimpleNamespace(get=lambda *_args, **_kwargs: response)
+    monkeypatch.setattr(
+        "condenseit.collectors.google_news.gnewsdecoder",
+        lambda *_args, **_kwargs: {"success": True, "decoded_url": url},
+    )
+    cfg = GoogleNewsSearchConfig(
+        query="高血压", publisher_domains=["example.cn"], publication_mode="direct"
+    )
+
+    result = collector._fetch_verified_article(url, cfg, {"summary": ""})
+
+    assert result is not None
+    assert "高血压" in result[1]
+    assert "\ufffd" not in result[1]

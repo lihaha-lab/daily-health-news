@@ -1,6 +1,8 @@
 """CondenseIt command-line interface."""
 
 import logging
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import click
 from rich.console import Console
@@ -8,8 +10,10 @@ from rich.panel import Panel
 
 from condenseit.config import get_config_path, load_config
 from condenseit.services.digest_runner import execute_digest
+from condenseit.services.health_review_queue import run_review_queue
 from condenseit.services.post_run_format import format_post_run_lines
 from condenseit.store.database import ContentStore
+from condenseit.store.wechat_catalog import load_wechat_catalog, select_accounts
 
 console = Console()
 
@@ -69,6 +73,63 @@ def run(
             title="CondenseIt",
             style="green",
         ),
+    )
+
+
+@cli.command()
+@click.option("--config", "-c", default=None, help="Path to config.yaml.")
+@click.option("--target", default=100, type=click.IntRange(1, 100))
+@click.option(
+    "--lookback-days",
+    default=None,
+    type=click.IntRange(1, 90),
+    help="Publication window; defaults to the account catalog settings.",
+)
+@click.option(
+    "--start-account",
+    default=None,
+    type=click.IntRange(1, 1000),
+    help="Start at this 1-based account position; otherwise resume the saved scan.",
+)
+def review_run(
+    config: str | None,
+    target: int,
+    lookback_days: int | None,
+    start_account: int | None,
+) -> None:
+    """Collect news leads for human screening without publishing a digest."""
+    _setup_logging(False)
+    result = run_review_queue(
+        config,
+        target=target,
+        lookback_days=lookback_days,
+        start_account=start_account,
+    )
+    console.print(result)
+
+
+@cli.command()
+@click.option("--config", "-c", default=None, help="Path to config.yaml.")
+def sources_check(config: str | None) -> None:
+    """Validate the editable WeChat catalog without collecting or publishing."""
+    settings = load_config(config)
+    if not settings.wechat_sources.enabled:
+        raise click.ClickException("This topic pack does not use a WeChat catalog")
+    catalog = load_wechat_catalog(settings.wechat_sources.catalog_path)
+    day = datetime.now(
+        ZoneInfo(str(settings.schedule.get("timezone") or "Pacific/Auckland"))
+    ).date()
+    selected = select_accounts(
+        catalog, settings.wechat_sources.max_accounts_per_run, day
+    )
+    console.print(
+        {
+            "file": settings.wechat_sources.catalog_path,
+            "records": len(catalog.accounts),
+            "active_accounts": len(catalog.active_accounts()),
+            "accounts_this_run": len(selected),
+            "lookback_days": settings.wechat_sources.lookback_days,
+        }
     )
 
 

@@ -1,10 +1,9 @@
 import json
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
-from condenseit.config import HealthReviewConfig, MatrixMediaConfig, SearchMatrixConfig
+from condenseit.config import HealthReviewConfig
 from condenseit.pipeline.health_review import (
     generated_claim_issues,
-    matrix_queries,
     prior_digest_urls,
     review_health_candidates,
     select_recent_articles,
@@ -18,51 +17,6 @@ def _article(title: str, content: str, *, hours_ago: int = 2) -> dict[str, str]:
         "url": "https://news.example.cn/story",
         "published_at": (datetime.now(UTC) - timedelta(hours=hours_ago)).isoformat(),
     }
-
-
-def test_matrix_queries_are_bounded_and_use_verified_publisher_domains() -> None:
-    cfg = SearchMatrixConfig(
-        enabled=True,
-        identities=["民警", "教师"],
-        events=["心梗", "因公殉职"],
-        event_clues=["突发疾病"],
-        media=[
-            MatrixMediaConfig(name="甲报", domains=["a.example.cn"]),
-            MatrixMediaConfig(name="乙报", domains=["b.example.cn"]),
-        ],
-        max_queries_per_run=2,
-    )
-
-    searches = matrix_queries(cfg, on_date=date(2026, 10, 6))
-
-    assert len(searches) == 2
-    assert all("site:" in item.query and "when:3d" in item.query for item in searches)
-    assert all(" OR " in item.query and "突发疾病" in item.query for item in searches)
-    assert all(
-        item.publisher_domains and item.publication_mode == "direct"
-        for item in searches
-    )
-    assert {item.publisher_domains[0] for item in searches} == {
-        "a.example.cn", "b.example.cn"
-    }
-
-
-def test_matrix_adds_broad_regional_cardio_searches_within_budget() -> None:
-    cfg = SearchMatrixConfig(
-        enabled=True,
-        identities=["民警"],
-        events=["心梗"],
-        general_events=["心梗", "高血压"],
-        media=[MatrixMediaConfig(name="地方报", domains=["local.example.cn"])],
-        max_queries_per_run=2,
-    )
-
-    searches = matrix_queries(cfg, on_date=date(2026, 10, 6))
-
-    assert len(searches) == 2
-    assert "民警" in searches[0].query
-    assert "民警" not in searches[1].query
-    assert "高血压" in searches[1].query
 
 
 def test_unconfirmed_cause_of_death_is_held_as_a_lead() -> None:
@@ -84,7 +38,12 @@ def test_unconfirmed_cause_of_death_is_held_as_a_lead() -> None:
 
     assert [item["title"] for item in ready] == ["年度心血管死亡率报告"]
     assert [row["status"] for row in audit] == [
-        "review", "review", "rejected", "rejected", "review", "ready"
+        "review",
+        "review",
+        "rejected",
+        "rejected",
+        "review",
+        "ready",
     ]
     assert audit[0]["reason"] == "event_lead_without_confirmed_diagnosis"
     assert audit[1]["reason"] == "person_event_requires_source_and_cause_review"
@@ -108,9 +67,7 @@ def test_missing_date_does_not_auto_publish() -> None:
 
 def test_future_publication_date_is_held() -> None:
     article = _article("心血管健康报道", "相关内容")
-    article["published_at"] = (
-        datetime.now(UTC) + timedelta(hours=3)
-    ).isoformat()
+    article["published_at"] = (datetime.now(UTC) + timedelta(hours=3)).isoformat()
 
     ready, audit = review_health_candidates(
         [article],
@@ -219,4 +176,93 @@ def test_contributor_short_text_and_alarmist_title_are_held() -> None:
         "contributor_content_requires_attribution_review",
         "sensational_headline_requires_review",
         "insufficient_original_article_text",
+    ]
+
+
+def test_substantive_contributor_article_can_pass_without_person_claims() -> None:
+    article = _article(
+        "心血管健康研究动态",
+        "研究介绍了血压管理与心血管风险。" * 12 + "本文为澎湃号作者或机构在平台发布。",
+    )
+
+    ready, audit = review_health_candidates(
+        [article],
+        required_keywords=["心血管"],
+        title_keywords=[],
+        config=HealthReviewConfig(
+            enabled=True,
+            contributor_markers=["本文为澎湃号作者或机构"],
+            minimum_source_text_chars=120,
+        ),
+    )
+
+    assert ready == [article]
+    assert audit[0]["status"] == "ready"
+
+
+def test_garbled_source_text_is_held_for_review() -> None:
+    ready, audit = review_health_candidates(
+        [_article("高血压管理新提醒", "\ufffd" * 30 + "心血管健康")],
+        required_keywords=["心血管"],
+        title_keywords=["高血压"],
+        config=HealthReviewConfig(enabled=True),
+    )
+
+    assert ready == []
+    assert audit[0]["reason"] == "corrupted_source_text"
+
+
+def test_recent_selection_uses_seven_day_fallback_only_when_needed() -> None:
+    now = datetime(2026, 10, 6, 0, tzinfo=UTC)
+    articles = [
+        {
+            "url": f"https://example.cn/{hours}",
+            "published_at": (now - timedelta(hours=hours)).isoformat(),
+        }
+        for hours in (12, 80, 130, 190)
+    ]
+
+    selected = select_recent_articles(
+        articles,
+        HealthReviewConfig(
+            enabled=True,
+            target_articles=3,
+            selection_windows_hours=[24, 48, 72, 168],
+        ),
+        max_articles=5,
+        now=now,
+    )
+
+    assert [item["url"] for item in selected] == [
+        "https://example.cn/12",
+        "https://example.cn/80",
+        "https://example.cn/130",
+    ]
+
+
+def test_recent_selection_prefers_newer_reports_over_higher_ranked_old_ones() -> None:
+    now = datetime(2026, 10, 6, 0, tzinfo=UTC)
+    articles = [
+        {
+            "url": f"https://example.cn/{hours}",
+            "published_at": (now - timedelta(hours=hours)).isoformat(),
+        }
+        for hours in (145, 44, 43, 140)
+    ]
+
+    selected = select_recent_articles(
+        articles,
+        HealthReviewConfig(
+            enabled=True,
+            target_articles=3,
+            selection_windows_hours=[24, 48, 72, 168],
+        ),
+        max_articles=5,
+        now=now,
+    )
+
+    assert [item["url"] for item in selected] == [
+        "https://example.cn/43",
+        "https://example.cn/44",
+        "https://example.cn/140",
     ]

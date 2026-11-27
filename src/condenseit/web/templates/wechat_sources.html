@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-header"><h1>微信公众号来源 · {{ sources|length }}</h1></header>
+{% include "wechat_sources_table.html" %}
+{% endblock %}

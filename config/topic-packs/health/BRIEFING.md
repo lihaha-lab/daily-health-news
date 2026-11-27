@@ -11,8 +11,7 @@ health news. Connect each story to everyday risk management, warning signs, or
 timely help-seeking when the source supports that connection. The briefing does
 not diagnose, prescribe, or replace professional medical advice.
 
-Prioritize Chinese and local reporting. Overseas sources may be included when
-they have clear relevance, but identify the country or region where a study,
+Collect from the configured Chinese WeChat account catalog. Identify the country or region where a study,
 recommendation, or policy applies.
 International guidance must not be presented as automatically applicable in
 mainland China.
@@ -50,6 +49,11 @@ notice may qualify only when ordinary consumers are directly affected; identify
 the product, location, affected group, and action exactly as the source states.
 
 ## Evidence rules
+
+The current human-screening queue does not perform independent factual verification.
+Its source is the account article and its excerpt. The rules below apply only
+when automatic digest publication is restored; they do not exclude seed accounts
+from the current discovery catalog.
 
 - `primary/direct`: may support a briefing item on its own when the claim is
   within the issuing institution's remit.

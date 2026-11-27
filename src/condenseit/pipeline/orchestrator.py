@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import shutil
 import time
 import uuid
@@ -21,6 +22,7 @@ from condenseit.collectors.podcast import PodcastCollector
 from condenseit.collectors.reddit import RedditCollector
 from condenseit.collectors.rss import RSSCollector
 from condenseit.collectors.website import check_website_changes_with_health
+from condenseit.collectors.wechat import WechatCollector
 from condenseit.collectors.youtube import YouTubeCollector
 from condenseit.config import AppConfig, load_config, resolve_output_path
 from condenseit.learning.embeddings import (
@@ -33,7 +35,6 @@ from condenseit.learning.reranker import build_profile_narrative, rerank
 from condenseit.pipeline.article_balance import select_balanced_digest_articles
 from condenseit.pipeline.health_review import (
     generated_claim_issues,
-    matrix_queries,
     prior_digest_urls,
     review_health_candidates,
     select_recent_articles,
@@ -46,10 +47,30 @@ from condenseit.settings_overlay import apply_db_settings
 from condenseit.store.database import ContentStore
 from condenseit.store.secure_keys import SecureKeyStore
 from condenseit.store.sources import SourceRegistry
+from condenseit.store.wechat_catalog import (
+    article_url_is_wechat,
+    load_wechat_catalog,
+    select_accounts,
+)
 
 logger = logging.getLogger(__name__)
 
 _APP_CSS = Path(__file__).resolve().parent.parent / "web" / "static" / "app.css"
+
+
+def _story_title_tokens(title: str, source: str = "") -> frozenset[str]:
+    """Ignore publisher suffixes and compare Chinese titles by character pairs."""
+    title = title.casefold().strip()
+    for separator in (" - ", " | "):
+        if separator not in title:
+            continue
+        body, suffix = title.rsplit(separator, 1)
+        if "." in suffix or suffix.strip() == source.casefold().strip():
+            title = body
+    tokens = set(re.findall(r"[a-z0-9]{2,}", title))
+    for phrase in re.findall(r"[\u4e00-\u9fff]+", title):
+        tokens.update(phrase[index : index + 2] for index in range(len(phrase) - 1))
+    return frozenset(tokens)
 
 
 def _keyword_matches_text(keyword: str, text: str) -> bool:
@@ -246,19 +267,26 @@ class DigestPipeline:
             self.sources.google_news_for_config(),
             self.config.google_news,
         )
-        matrix = matrix_queries(self.config.search_matrix)
-        if matrix:
-            logger.info("Health search matrix: %d rotating queries", len(matrix))
-            for search in matrix:
-                logger.info("Health matrix query: %s", search.query)
-            gnews = [*gnews, *matrix]
         hackernews = self.sources.hackernews_for_config()
         reddit = self.sources.reddit_for_config()
         github_releases = self.sources.github_releases_for_config()
         podcasts = self.sources.podcast_sources_for_config()
 
+        catalog_articles = []
+        if self.config.wechat_sources.enabled:
+            settings = self.config.wechat_sources
+            catalog = load_wechat_catalog(settings.catalog_path)
+            accounts = select_accounts(
+                catalog, settings.max_accounts_per_run, datetime.now(UTC).date()
+            )
+            with WechatCollector(accounts, settings) as collector:
+                catalog_articles, catalog_health = collector.collect_all_with_health()
+            self._record_health(catalog_health)
+            feeds, youtube, watch, gnews = [], [], [], []
+            hackernews, reddit, github_releases, podcasts = [], [], [], []
+
         rss = RSSCollector(feeds)
-        articles: list[dict[str, Any]] = []
+        articles: list[dict[str, Any]] = list(catalog_articles)
         for _feed, items, err in rss.collect_feed_results():
             source_items = [a.to_dict() for a in items]
             accepted = _apply_source_rules(
@@ -396,7 +424,7 @@ class DigestPipeline:
             else []
         )
         recent_articles = self._filter_cached_articles_to_active_sources(
-            recent_articles, extra_searches=matrix
+            recent_articles
         )
 
         if recent_articles:
@@ -410,7 +438,7 @@ class DigestPipeline:
             )
         else:
             articles = self._filter_cached_articles_to_active_sources(
-                fresh, extra_searches=matrix
+                fresh
             )
 
         before_age = len(articles)
@@ -778,6 +806,19 @@ class DigestPipeline:
         extra_searches: list[Any] | None = None,
     ) -> list[dict[str, Any]]:
         """Exclude cached articles from disabled or no-longer-allowed sources."""
+        if self.config.wechat_sources.enabled:
+            catalog = load_wechat_catalog(self.config.wechat_sources.catalog_path)
+            names = {
+                name.casefold()
+                for account in catalog.active_accounts()
+                for name in (account.name, *account.aliases)
+            }
+            return [
+                article
+                for article in articles
+                if article_url_is_wechat(str(article.get("url") or ""))
+                and str(article.get("source") or "").casefold() in names
+            ]
 
         def _matches_domain(host: str, domain: str) -> bool:
             return host == domain or host.endswith(f".{domain}")
@@ -802,7 +843,8 @@ class DigestPipeline:
             )
         }
         active_searches = [
-            *self.sources.google_news_for_config(), *(extra_searches or [])
+            *self.sources.google_news_for_config(),
+            *(extra_searches or []),
         ]
         known_publishers = {
             source.publisher.casefold()
@@ -1026,9 +1068,9 @@ class DigestPipeline:
     ) -> list[dict[str, Any]]:
         """Remove cross-source duplicates from an already-ranked article list.
 
-        Pass 1 - Jaccard title similarity: skips any article whose title word
-        set overlaps >= 0.35 with an already-kept article.  Titles shorter than
-        3 words are never fuzzy-matched to avoid false positives.
+        Pass 1 - Jaccard title similarity: compares meaningful title words and
+        Chinese character pairs, excluding publisher suffixes. Short titles
+        are never fuzzy-matched to avoid false positives.
 
         Pass 2 - Semantic embedding dedup (when an embedding provider is
         configured and ``semantic_dedup_enabled`` is true): embeds each
@@ -1043,7 +1085,7 @@ class DigestPipeline:
         if not articles:
             return articles
 
-        _jaccard_threshold = 0.35
+        _jaccard_threshold = 0.65
 
         def _jaccard(a: frozenset[str], b: frozenset[str]) -> float:
             union = a | b
@@ -1054,8 +1096,9 @@ class DigestPipeline:
         jaccard_dropped = 0
 
         for art in articles:
-            title = str(art.get("title") or "").lower().strip()
-            words = frozenset(title.split())
+            words = _story_title_tokens(
+                str(art.get("title") or ""), str(art.get("source") or "")
+            )
             if len(words) >= 3 and any(
                 _jaccard(words, existing) >= _jaccard_threshold
                 for existing in kept_word_sets

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 logger = logging.getLogger(__name__)
 
@@ -71,23 +71,29 @@ class GoogleNewsSearchConfig(BaseModel):
     require_keywords: list[str] = Field(default_factory=list)
 
 
-class MatrixMediaConfig(BaseModel):
-    name: str
-    domains: list[str] = Field(min_length=1)
-    region: str = "CN"
-
-
-class SearchMatrixConfig(BaseModel):
-    """Bounded, rotating identity x event x publisher discovery searches."""
+class WechatSourcesConfig(BaseModel):
+    """One file owns account identities; this section controls discovery only."""
 
     enabled: bool = False
-    identities: list[str] = Field(default_factory=list)
-    events: list[str] = Field(default_factory=list)
-    event_clues: list[str] = Field(default_factory=list)
-    general_events: list[str] = Field(default_factory=list)
-    media: list[MatrixMediaConfig] = Field(default_factory=list)
-    max_queries_per_run: int = Field(default=6, ge=1, le=30)
-    lookback_days: int = Field(default=3, ge=1, le=7)
+    catalog_path: str = ""
+    manual_only: bool = False
+    sequential_batches: bool = False
+    lookback_months: int | None = Field(default=None, ge=1, le=2)
+    recent_days: int = Field(default=7, ge=1, le=31)
+    search_all_keywords: bool = False
+    lookback_days: int = Field(default=90, ge=1, le=90)
+    max_accounts_per_run: int = Field(default=120, ge=1, le=1000)
+    pages_per_account: int = Field(default=1, ge=1, le=20)
+    stale_pages_before_skip: int = Field(default=0, ge=0, le=20)
+    request_interval_seconds: float = Field(default=3, ge=1, le=60)
+    keywords: list[str] = Field(default_factory=list)
+    hypertension_max_fraction: float = Field(default=0.2, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def require_catalog(self):
+        if self.enabled and (not self.catalog_path.strip() or not self.keywords):
+            raise ValueError("Enabled WeChat sources require catalog_path and keywords")
+        return self
 
 
 class HealthReviewConfig(BaseModel):
@@ -296,7 +302,7 @@ class AppConfig(BaseModel):
     )
     feeds: list[FeedConfig] = Field(default_factory=list)
     google_news: list[GoogleNewsSearchConfig] = Field(default_factory=list)
-    search_matrix: SearchMatrixConfig = Field(default_factory=SearchMatrixConfig)
+    wechat_sources: WechatSourcesConfig = Field(default_factory=WechatSourcesConfig)
     health_review: HealthReviewConfig = Field(default_factory=HealthReviewConfig)
     youtube_channels: list[YouTubeChannelConfig] = Field(default_factory=list)
     watch_urls: list[WatchUrlConfig] = Field(default_factory=list)
@@ -374,6 +380,17 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
 
     expanded = _expand_dict(raw)
+    wechat = expanded.get("wechat_sources") or {}
+    if wechat.get("enabled"):
+        catalog = Path(str(wechat.get("catalog_path") or ""))
+        if not catalog.is_absolute():
+            wechat["catalog_path"] = str((config_path.parent / catalog).resolve())
+        if (
+            expanded.get("feeds")
+            or expanded.get("google_news")
+            or expanded.get("search_matrix")
+        ):
+            raise ValueError("WeChat catalog mode cannot include legacy news sources")
     # Remove stale/removed sections from YAML so they don't cause validation errors.
     expanded.pop("email", None)
     expanded.pop("sync", None)

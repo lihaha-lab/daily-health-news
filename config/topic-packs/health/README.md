@@ -1,52 +1,82 @@
-# Health topic pack
+# 健康主题与公众号来源库
 
-This directory contains the versioned, non-secret configuration for the health
-news edition. The application core stays domain-neutral; another edition can be
-created by copying this directory and changing its sources, categories,
-keywords, prompts, and scoring rules.
+健康主题唯一的来源文件是 `wechat_news_sources_cn.yaml`。
+来源名单和采集参数分开保存：名单在该文件中，参数在同目录的
+`config.yaml` 的 `wechat_sources` 部分。
 
-Sources carry four domain-neutral quality fields: publisher, region,
-trust_tier, and publication_mode. Official first-party feeds use `primary` and
-`direct`. Aggregators and search feeds use `discovery` and `discovery_only`.
-This keeps collection, verification, ranking, and publishing independently
-debuggable, and lets another edition reuse the same policy vocabulary.
+## 修改账号
 
-The health pack includes WHO RSS and Chinese and international Google News
-searches. Search results are resolved to allowlisted publisher domains before
-they can become direct-source candidates. WeChat account results are
-discovery-only and never automatically published. A Google News redirect URL
-must not be treated as the original source link.
+原始种子库有540条记录，另新增6个跑步、运动类账号。重复的阜外医院记录在读取时合并，当前545个账号分批参与检索，每批最多50个。
+编辑原文件不会丢掉认证主体、核验来源、备注等已有字段。
 
-`required_topic_keywords` is a final topic gate before ranking and AI
-summarization. It checks the original title or source snippet, including
-articles already in the local cache. `required_title_keywords` only checks
-the original headline, so a passing mention of blood pressure in a general
-food or exercise story does not qualify it. Broad terms such as "health" and
-"exercise" do not qualify on their own. If nothing qualifies, the run should
-produce fewer stories rather than fill the digest with unrelated news.
-Other topic packs may leave both lists empty or replace them with their own.
+- 新增：复制一条记录，给它不同的 `id`，填写 `name`。
+- 更名：保留 `id`，修改 `name`；旧名称可放进 `aliases`。
+- 优先级：`priority` 可选 `core`、`high`、`normal`。
+- 专属检索词：`search_keywords` 覆盖共享关键词；当前每个检索词均翻页，未填写时沿用 `config.yaml`。
+- 暂停：在该账号中添加 `enabled: false`。
+- 重复身份合并时，任一记录设为暂停即暂停整个身份。
+- `meta.account_count` 是说明信息；增删后程序以实际记录数量为准。
+- `verification_status`、`notes` 等是数据，不会作为指令执行，
+  也不会因账号处于种子状态而排除它。
 
-The health edition also enables `health_review` and a bounded `search_matrix`.
-Matrix searches rotate identity, event, and allowlisted regional publisher
-domains each day. The 24/48/72-hour selection prefers fresh news. The review
-log records why each candidate was ready, held, or excluded; it is visible at
-`/admin/health-review`. "Ready" means the automatic rules passed, **not** that
-a human or medical professional verified every claim. Personal death and
-collapse reports stay on hold until the original attribution and cause have
-been checked separately.
+保存后，来源管理页和下一次运行都会重新读取文件。
+Docker 已绑定整个配置目录，编辑名单不需要重建镜像。
 
-See `WORKFLOW_STATUS.md` for debugging steps and remaining gaps before treating
-this as a fully verified news service.
+## 采集规则
 
-See `BRIEFING.md` for the public-facing section structure, evidence rules,
-required fields, and prohibited editorial patterns.
+`manual_only: true` 禁止定时启动，并强制网页 Run 进入人工候选模式，不生成简报。
+`lookback_months: 2` 按新西兰日期限制最近两个自然月，近7天的候选优先排序。
+`max_accounts_per_run: 50` 限制账号数，不是新闻数。同一天复用该批次，次日从最后已完成账号的后一个继续；未开机的日期不会跳过账号。
+`pages_per_account: 10` 是每个检索词的翻页上限；结果为空提前停止，其他账号或旧文章占据一页不会导致提前停止。
+`stale_pages_before_skip: 2` 表示连续两页的所有结果均早于两个月时跳到下一个检索词；旧文不打开、不入表。任一结果日期不明或仍在时间范围内，连续旧页计数归零。计数随页码一起保存，验证码后续跑仍有效。
+这个省时规则可能漏掉相关度排序靠后的近期文章；提前停止会记录为覆盖受限，不能标成完整覆盖。
+搜索结果并非全量文章目录，达到上限会报告覆盖受限；不能承诺索引已收录近7天全部文章。
+`request_interval_seconds: 6` 限制请求频率；遇到验证码仍会停止，不自动重试。
+时间期限按发布日期判断，不把年份当作文章必须包含的关键词。
 
-## Activation
+检索使用名单中的账号名与别名，保留匹配账号的文章标题、发布日期、
+搜索摘录和公众号文章链接。公众号首页、搜索入口和官网都不能冒充文章原文。
+采集不对医学事实做独立核验，也不把搜索摘录标成已读取的完整正文。
+遇到访问限制或验证码，运行记录错误并停止本批检索。
+返回状态为 `blocked`，网页提示采集中断；这不表示已扫描所有账号。
+每天的账号位置和候选缓存保存在项目 SQLite 数据库中。
+完成验证码后，再次运行会从未完成的账号继续，不从头扫描。
+中断结果的 `verification_url` 是实际验证入口，`next_account` 是续采位置。
+修改账号库、关键词或时间窗口后会开始新的扫描，不沿用不匹配的断点。
 
-Set the following value in the project-level `.env` file:
+心梗、心脏骤停、冠心病、心衰等优先；高血压和血脂等辅助主题默认最多20%。
+跑步、马拉松、打球等运动中的突发倒地、昏厥或运动后离世报道也可进入人工候选。
+未明确死因的报道在“初筛提示”中注明待人工筛选，不推断为心梗或心源性猝死；明确的车祸、溺水、中暑等非心脑血管原因不按此扩展规则入选。
+普通赛事、报名、装备测评和训练营文章不会仅因来自体育账号而入选。
+“闪电新闻”已在原始名单中，不重复新增。新增运动账号与其他账号共用来源库、两个月窗口与去重机制。
+同一报道的不同来源版本优先保留名单优先级更高的一条。
+这仍是标题相似度去重，不能识别所有改写后的同一事件。
 
-```dotenv
-TOPIC_PACK=health
+## 调试命令
+
+```powershell
+docker compose exec -T app condenseit sources-check
+docker compose exec -T app condenseit review-run --target 100
+
+# Only when an explicit account position is needed:
+docker compose exec -T app condenseit review-run --target 100 --start-account 26
 ```
 
-Do not store API keys or publishing credentials in this directory.
+第一条只检查名单和设置，不采集、不写飞书。
+第二条读取人工反馈并采集候选，最多写100条到 `FEISHU_REVIEW_TABLE_ID`。
+
+当前仅手动运行，不启用定时采集，不生成或发布简报。
+飞书中填写 `审核状态`（入选/淘汰），`淘汰原因` 选填。
+每次运行先同步全部已审核标签，供现有偏好模型学习，再对新候选排序。
+原因原样留存；明确的入选/淘汰标题优先用于排序；同标题标记冲突时不擅自裁决。新增支架专题、低钾/低钠盐专题、辟谣诈骗、专业诊疗细节、学术和机构活动等可解释降权，仍不自动淘汰。只有已标淘汰的理由才能启用降权；入选备注不当作淘汰原因。
+未填写的原因不猜测，未知原因保留作后续调整材料；这不是大模型微调。
+保留 `采集日期` 和 `发布日期` 两列，不编造候选来补足100条。
+
+原健康主题的网站名单、Google News 通用检索和搜索矩阵已移除。
+其他主题仍可使用共享的 RSS 等采集器。
+账号库模式会停用本地数据库里的旧来源，缓存中的旧网站文章也不会进入新队列。
+`/admin/sources` 展示当前公众号库；来源修改统一通过 YAML 文件完成。
+
+飞书凭证只放在项目 `.env`，不要写进公众号名单。
+
+微信客户端采集、飞书「自动选入」和秀米底稿见 [桌面工作流](../../../docs/health-desktop-workflow.md)。

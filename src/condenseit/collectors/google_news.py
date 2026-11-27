@@ -40,8 +40,11 @@ def build_gnews_url(config: GoogleNewsSearchConfig) -> str:
 class GoogleNewsCollector:
     """Collect articles from Google News RSS search queries."""
 
-    def __init__(self, sources: list[GoogleNewsSearchConfig]) -> None:
+    def __init__(
+        self, sources: list[GoogleNewsSearchConfig], *, max_entries: int = _MAX_ENTRIES
+    ) -> None:
         self.sources = sources
+        self.max_entries = max_entries
         self._headers = digest_fetch_headers()
         self._client = httpx.Client(
             timeout=httpx.Timeout(12.0, connect=5.0),
@@ -80,7 +83,7 @@ class GoogleNewsCollector:
         feed = feedparser.parse(resp.text)
         items: list[dict[str, str]] = []
 
-        for entry in feed.entries[:_MAX_ENTRIES]:
+        for entry in feed.entries[: self.max_entries]:
             link = entry.get("link", "")
             if not link:
                 continue
@@ -159,7 +162,10 @@ class GoogleNewsCollector:
                 for domain in allowed
             ):
                 return None
-            content = trafilatura.extract(response.text, include_comments=False) or ""
+            # Let the extractor detect publisher encodings such as GBK from bytes.
+            content = (
+                trafilatura.extract(response.content, include_comments=False) or ""
+            )
             if not content.strip():
                 summary = entry.get("summary", "")
                 content = summary if isinstance(summary, str) else str(summary)

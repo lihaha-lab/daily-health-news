@@ -81,6 +81,7 @@ async function searchITunesPodcasts(query: string): Promise<ITunesResult[]> {
 export function SourcesPage() {
   const [sources, setSources] = useState<Source[]>([]);
   const [loading, setLoading] = useState(true);
+  const [catalog, setCatalog] = useState<{ enabled: boolean; version?: string; lookback_days?: number; max_accounts_per_run?: number }>({ enabled: false });
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(
@@ -113,9 +114,8 @@ export function SourcesPage() {
 
   function load() {
     setLoading(true);
-    api
-      .listSources()
-      .then(setSources)
+    Promise.all([api.listSources(), api.sourceCatalog()])
+      .then(([rows, info]) => { setSources(rows); setCatalog(info); })
       .catch((e: unknown) => {
         setError(
           e instanceof Error ? e.message : 'Failed to load sources.',
@@ -291,6 +291,7 @@ export function SourcesPage() {
         s.name.toLowerCase().includes(q) ||
         s.url.toLowerCase().includes(q) ||
         s.category.toLowerCase().includes(q)
+        || ['province', 'city', 'wechat_id', 'aliases'].some((key) => extraText(parseSourceExtra(s), key).toLowerCase().includes(q))
       );
     });
   }, [sources, searchQuery, activeCategory]);
@@ -311,6 +312,40 @@ export function SourcesPage() {
       <p class="text-sm text-red-600 dark:text-red-400 p-4">
         {error}
       </p>
+    );
+  }
+
+  if (catalog.enabled) {
+    return (
+      <div class="space-y-5">
+        <header class="flex flex-wrap items-center justify-between gap-3">
+          <h1 class="text-2xl font-bold">微信公众号来源 <span class="text-base font-normal text-gray-500">{sources.length}</span></h1>
+          <span class="text-sm text-gray-500">{catalog.version} · 近{catalog.lookback_days}天 · 每次轮换{catalog.max_accounts_per_run}个</span>
+        </header>
+        <div class="flex flex-wrap gap-3">
+          <input class={`${inputCls} max-w-md`} type="search" placeholder="搜索公众号、地区或类型" value={searchQuery} onInput={(e) => setSearchQuery(e.currentTarget.value)} />
+          <select class={`${inputCls} max-w-xs`} aria-label="公众号类型" value={activeCategory ?? ''} onChange={(e) => setActiveCategory(e.currentTarget.value || null)}>
+            <option value="">全部类型</option>
+            {Array.from(new Set(sources.map((source) => source.category))).sort().map((category) => <option key={category}>{category}</option>)}
+          </select>
+        </div>
+        <div class="overflow-x-auto border border-gray-200 rounded-md">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 text-gray-600"><tr>{['公众号', '地区', '类型', '优先级', '微信号', '检索'].map((label) => <th key={label} class="px-4 py-3 whitespace-nowrap">{label}</th>)}</tr></thead>
+            <tbody>{filteredSources.map((source) => {
+              const extra = parseSourceExtra(source);
+              return <tr key={source.id} class="border-t border-gray-100">
+                <td class="px-4 py-3 font-medium min-w-48">{source.name}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{extraText(extra, 'province')} {extraText(extra, 'city')}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{source.category}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{({ core: '核心', high: '优先', normal: '普通' } as Record<string, string>)[extraText(extra, 'priority')] ?? '-'}</td>
+                <td class="px-4 py-3">{extraText(extra, 'wechat_id', '-')}</td>
+                <td class="px-4 py-3"><a class="text-teal-700 underline whitespace-nowrap" href={source.url} target="_blank" rel="noopener noreferrer">搜公众号</a></td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+      </div>
     );
   }
 

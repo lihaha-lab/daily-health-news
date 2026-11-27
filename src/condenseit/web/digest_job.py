@@ -9,6 +9,7 @@ from typing import Any
 
 from condenseit.publishers.delivery import publish_digest
 from condenseit.services.digest_runner import execute_digest
+from condenseit.services.health_review_queue import run_review_queue
 
 logger = logging.getLogger(__name__)
 
@@ -56,9 +57,11 @@ class DigestJobManager:
         self,
         config_path: str | None = None,
         store: Any | None = None,
+        manual_review_only: bool = False,
     ) -> None:
         self._config_path = config_path
         self._store = store
+        self._manual_review_only = manual_review_only
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._snapshot = DigestJobSnapshot()
@@ -110,6 +113,44 @@ class DigestJobManager:
         digest_id: int | None = None
 
         try:
+            if dry_run and self._manual_review_only:
+                raise ValueError(
+                    "Manual review mode does not run a digest, including dry runs"
+                )
+            if not dry_run and (
+                self._manual_review_only
+                or (
+                    self._store is not None
+                    and callable(getattr(self._store, "get_setting", None))
+                    and self._store.get_setting("review_mode_enabled", "0") == "1"
+                )
+            ):
+                review = run_review_queue(self._config_path)
+                blocked = review.get("status") == "blocked"
+                review_message = (
+                    f"Review queue: {review['count']}/{review['target']} "
+                    f"candidates for {review['date']}; no digest published"
+                )
+                if blocked:
+                    review_message += (
+                        "; collection interrupted: search verification required"
+                    )
+                with self._lock:
+                    self._snapshot = DigestJobSnapshot(
+                        state="failed" if blocked else "completed",
+                        message=review_message,
+                        started_at=self._snapshot.started_at,
+                        finished_at=_now_iso(),
+                        stats=review,
+                        error=review.get("blocked_reason") if blocked else None,
+                        post={
+                            "delivery": {
+                                "status": "skipped",
+                                "reason": "human review mode",
+                            }
+                        },
+                    )
+                return
             result = execute_digest(
                 self._config_path,
                 dry_run=dry_run,

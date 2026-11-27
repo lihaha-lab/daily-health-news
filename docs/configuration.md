@@ -12,7 +12,22 @@
 
 ## Sources
 
-All sources are managed from **Admin > Sources** in the web UI. Changes take effect
+The health edition reads `config/topic-packs/health/wechat_news_sources_cn.yaml`.
+Its Sources page displays that catalog; edit the YAML to add, remove or pause accounts.
+The health profile is manual-only, with 50 sequential accounts per batch,
+a two-calendar-month publication limit, and seven-day recency priority.
+Each keyword is searched for up to 10 pages; page-cap coverage is reported.
+The health profile sets `stale_pages_before_skip: 2`: two consecutive pages whose
+results all predate the publication cutoff stop that keyword. Unknown or recent
+dates reset the streak. The streak is checkpointed across verification pauses.
+This user-selected time-saving policy can miss newer articles ranked later;
+early stops are reported as limited coverage, not exhaustive weekly coverage.
+An account's optional `search_keywords` list overrides the shared keywords for
+that account; the health profile searches every configured term. This can require
+many requests; rate limits and verification pauses are still respected.
+Run `condenseit sources-check` to validate it without network or publishing.
+
+For other topic packs, sources are managed from **Admin > Sources**. Changes take effect
 on the next digest run with no restart needed. The following source types are supported.
 
 ![Admin sources page with generated demo data](assets/demo/desktop-admin-sources.png)

@@ -2,9 +2,51 @@ import json
 from pathlib import Path
 
 from condenseit.collectors.google_news import build_gnews_url
-from condenseit.config import AppConfig, FeedConfig, GoogleNewsSearchConfig
+from condenseit.config import (
+    AppConfig,
+    FeedConfig,
+    GoogleNewsSearchConfig,
+    WechatSourcesConfig,
+)
 from condenseit.store.database import ContentStore
 from condenseit.store.sources import SourceRegistry
+
+
+def test_wechat_catalog_overrides_legacy_sources_and_reloads_edits(tmp_path):
+    catalog = tmp_path / "accounts.yaml"
+    catalog.write_text(
+        "accounts:\n- {id: a, name: News, priority: core}\n", encoding="utf-8"
+    )
+    config = AppConfig(
+        wechat_sources=WechatSourcesConfig(
+            enabled=True,
+            catalog_path=str(catalog),
+            keywords=["心梗"],
+        )
+    )
+    store = ContentStore(tmp_path / "sources.db")
+    try:
+        registry = SourceRegistry(store)
+        old_id = registry.add(
+            "rss", "Old feed", "General", 2, "https://old.example/rss"
+        )
+        registry.seed_from_config(config)
+        assert store.db["sources"].get(old_id)["enabled"] == 0
+        assert registry.feeds_for_config() == []
+        assert registry.list_all()[0]["name"] == "News"
+        assert len(registry.list_all()) == 1
+        catalog.write_text(
+            "accounts:\n- {id: a, name: Renamed, priority: high}\n", encoding="utf-8"
+        )
+        registry.seed_from_config(config)
+        assert registry.list_all()[0]["name"] == "Renamed"
+        assert registry.list_all()[0]["priority"] == 2
+        catalog.write_text("accounts: []\n", encoding="utf-8")
+        registry.seed_from_config(config)
+        assert registry.list_all() == []
+        assert registry.list_enabled() == []
+    finally:
+        store.close()
 
 
 def test_seed_google_news_source_from_topic_pack(tmp_path: Path) -> None:
