@@ -15,7 +15,11 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from condenseit.collectors.wechat import WechatCollector
-from condenseit.config import load_config
+from condenseit.config import (
+    DESKTOP_WORKFLOW_MESSAGE,
+    DesktopWorkflowOnlyError,
+    load_config,
+)
 from condenseit.learning.preference_engine import PreferenceEngine
 from condenseit.pipeline.orchestrator import _story_title_tokens
 from condenseit.publishers.delivery import _request_with_retry
@@ -395,6 +399,8 @@ def run_review_queue(
 ) -> dict:
     """Load the account catalog, sync labels, then append new review leads."""
     config = load_config(config_path)
+    if config.health_review.desktop_only:
+        raise DesktopWorkflowOnlyError(DESKTOP_WORKFLOW_MESSAGE)
     if not config.wechat_sources.enabled:
         raise ValueError("The review queue requires an enabled WeChat account catalog")
     settings = config.wechat_sources

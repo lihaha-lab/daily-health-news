@@ -20,7 +20,7 @@ meta:
     url: https://www.cac.gov.cn/2026-04/28/c_1779119758823184.htm
   - name: 国家网信办：获得互联网新闻信息服务许可的公众账号名单（2026-07-22，2753个）
     url: https://www.cac.gov.cn/2026-07/22/c_1786465606334494.htm
-  recommended_production_rule: 抓取时先用本库发现文章，再按公众号认证主体、原文链接、事件原始来源进行二次核验；涉及死亡原因时不得仅依赖标题或二手转载。
+  recommended_production_rule: 用微信全局关键词搜索发现文章，按原文和实际发布者核验；本库用于辅助核对公众号身份。
   account_count: 546
 accounts:
 - id: wx_0001

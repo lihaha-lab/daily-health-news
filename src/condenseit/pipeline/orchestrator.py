@@ -24,7 +24,13 @@ from condenseit.collectors.rss import RSSCollector
 from condenseit.collectors.website import check_website_changes_with_health
 from condenseit.collectors.wechat import WechatCollector
 from condenseit.collectors.youtube import YouTubeCollector
-from condenseit.config import AppConfig, load_config, resolve_output_path
+from condenseit.config import (
+    DESKTOP_WORKFLOW_MESSAGE,
+    AppConfig,
+    DesktopWorkflowOnlyError,
+    load_config,
+    resolve_output_path,
+)
 from condenseit.learning.embeddings import (
     build_embedding_provider,
     cosine_similarity,
@@ -248,6 +254,8 @@ class DigestPipeline:
             )
 
     def run(self, *, dry_run: bool = False) -> dict[str, Any]:
+        if self.config.health_review.desktop_only:
+            raise DesktopWorkflowOnlyError(DESKTOP_WORKFLOW_MESSAGE)
         start = time.time()
         logger.info("Starting digest pipeline")
 

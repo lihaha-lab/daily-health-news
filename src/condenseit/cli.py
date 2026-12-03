@@ -8,7 +8,7 @@ import click
 from rich.console import Console
 from rich.panel import Panel
 
-from condenseit.config import get_config_path, load_config
+from condenseit.config import DesktopWorkflowOnlyError, get_config_path, load_config
 from condenseit.services.digest_runner import execute_digest
 from condenseit.services.health_review_queue import run_review_queue
 from condenseit.services.post_run_format import format_post_run_lines
@@ -47,11 +47,14 @@ def run(
     _setup_logging(verbose)
 
     with console.status("[bold green]Running..."):
-        result = execute_digest(
-            config,
-            dry_run=dry_run,
-            skip_deploy=no_deploy,
-        )
+        try:
+            result = execute_digest(
+                config,
+                dry_run=dry_run,
+                skip_deploy=no_deploy,
+            )
+        except DesktopWorkflowOnlyError as error:
+            raise click.ClickException(str(error)) from error
         stats = result["stats"]
         post = result.get("post")
         post_lines = format_post_run_lines(post if isinstance(post, dict) else None)
@@ -99,12 +102,15 @@ def review_run(
 ) -> None:
     """Collect news leads for human screening without publishing a digest."""
     _setup_logging(False)
-    result = run_review_queue(
-        config,
-        target=target,
-        lookback_days=lookback_days,
-        start_account=start_account,
-    )
+    try:
+        result = run_review_queue(
+            config,
+            target=target,
+            lookback_days=lookback_days,
+            start_account=start_account,
+        )
+    except DesktopWorkflowOnlyError as error:
+        raise click.ClickException(str(error)) from error
     console.print(result)
 
 

@@ -3,7 +3,9 @@ from datetime import UTC, date, datetime, timedelta
 
 import httpx
 import pytest
+from click.testing import CliRunner
 
+from condenseit.cli import cli
 from condenseit.collectors.wechat import WechatCollector
 from condenseit.config import WechatSourcesConfig, load_config
 from condenseit.services.health_review_queue import _review_feedback
@@ -37,12 +39,20 @@ class MemoryStore:
         return len(pairs)
 
 
-def test_health_manual_profile():
-    settings = load_config("config/topic-packs/health/config.yaml").wechat_sources
-    assert settings.manual_only and settings.sequential_batches
-    assert settings.max_accounts_per_run == 50
-    assert settings.pages_per_account == 10 and settings.search_all_keywords
-    assert settings.lookback_months == 2 and settings.recent_days == 7
+def test_health_profile_uses_desktop_workbench():
+    settings = load_config("config/topic-packs/health/config.yaml")
+    assert settings.health_review.desktop_only
+    assert settings.wechat_sources.catalog_path
+    assert not settings.wechat_sources.sequential_batches
+
+
+@pytest.mark.parametrize("command", ["review-run", "run"])
+def test_health_profile_blocks_old_cli_entry_points(command):
+    result = CliRunner().invoke(
+        cli, [command, "--config", "config/topic-packs/health/config.yaml"]
+    )
+    assert result.exit_code == 1
+    assert "workbench/open-workbench.cmd" in result.output
 
 
 @pytest.mark.parametrize(
@@ -233,3 +243,6 @@ def test_manual_profile_disables_scheduler_even_if_database_enabled(
         "/api/config/schedule", headers={"Authorization": "Bearer test-only"}
     )
     assert response.status_code == 200 and response.json()["enabled"] is False
+    run = client.post("/api/digest/run", headers={"Authorization": "Bearer test-only"})
+    assert run.status_code == 409
+    assert "workbench/open-workbench.cmd" in run.json()["message"]

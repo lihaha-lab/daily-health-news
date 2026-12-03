@@ -31,7 +31,11 @@ from condenseit.api_urls import (
     youtube_channel_feed_url,
     youtube_handle_page_url,
 )
-from condenseit.config import LOCAL_INSTALL_FALLBACK_CREDENTIAL, load_config
+from condenseit.config import (
+    DESKTOP_WORKFLOW_MESSAGE,
+    LOCAL_INSTALL_FALLBACK_CREDENTIAL,
+    load_config,
+)
 from condenseit.learning.preference_engine import PreferenceEngine
 from condenseit.providers.base import parse_summary_response
 from condenseit.setting_parsers import parse_json_list
@@ -149,7 +153,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
 
     def _is_scheduler_enabled() -> bool:
         """Check DB setting first, then fall back to env var."""
-        if config.wechat_sources.manual_only:
+        if config.health_review.desktop_only or config.wechat_sources.manual_only:
             return False
         db_val = store.get_setting("scheduler_enabled", "")
         if db_val == "1":
@@ -183,6 +187,7 @@ def create_app(config_path: str | None = None) -> FastAPI:
 
     app = FastAPI(title="CondenseIt", docs_url="/docs", lifespan=lifespan)
     app.state.job_manager = job_manager
+    app.state.desktop_workflow_only = config.health_review.desktop_only
     templates.env.globals["digest_job"] = job_manager.snapshot
 
     default_auth_password = LOCAL_INSTALL_FALLBACK_CREDENTIAL
@@ -299,13 +304,20 @@ def create_app(config_path: str | None = None) -> FastAPI:
 
     @app.get("/api/digest/status")
     async def api_digest_status() -> dict[str, Any]:
-        return job_manager.snapshot()
+        return {
+            **job_manager.snapshot(),
+            "desktopOnly": config.health_review.desktop_only,
+        }
 
     @app.post("/api/digest/run")
     async def api_digest_run(
         dry_run: int = Query(0),
         skip_deploy: int = Query(0),
     ) -> JSONResponse:
+        if config.health_review.desktop_only:
+            return JSONResponse(
+                {"ok": False, "message": DESKTOP_WORKFLOW_MESSAGE}, status_code=409
+            )
         ok, message = job_manager.start(
             dry_run=bool(dry_run),
             skip_deploy=bool(skip_deploy),

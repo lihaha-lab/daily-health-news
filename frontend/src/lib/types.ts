@@ -125,6 +125,7 @@ export type JobState = 'idle' | 'running' | 'completed' | 'failed';
 export interface Job {
   state: JobState;
   message: string;
+  desktopOnly?: boolean;
   digest_id?: number;
   post_display?: string;
 }

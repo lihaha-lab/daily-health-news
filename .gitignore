@@ -37,6 +37,9 @@ config.yaml
 !config/topic-packs/*/config.yaml
 config.local.yaml
 *.local.yaml
+workbench/workbench.local.json
+workbench/xiumi-products/*
+!workbench/xiumi-products/catalog.example.md
 
 # Runtime content and recoverable backups
 storage/

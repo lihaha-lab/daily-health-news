@@ -27,7 +27,7 @@ def test_seed_catalog_preserves_all_records_and_merges_duplicate_identity():
         )
     ) == config.wechat_sources.max_accounts_per_run
     assert len(config.feeds) == len(config.google_news) == 0
-    assert config.wechat_sources.lookback_months == 2
+    assert config.health_review.desktop_only
     assert any(account.name == "人民日报" for account in catalog.active_accounts())
 
 

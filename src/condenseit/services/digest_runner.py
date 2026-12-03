@@ -3,7 +3,12 @@
 import logging
 from typing import Any
 
-from condenseit.config import AppConfig, load_config
+from condenseit.config import (
+    DESKTOP_WORKFLOW_MESSAGE,
+    AppConfig,
+    DesktopWorkflowOnlyError,
+    load_config,
+)
 from condenseit.pipeline.orchestrator import DigestPipeline
 from condenseit.services.ollama_lifecycle import OllamaLifecycle
 
@@ -25,6 +30,8 @@ def execute_digest(
     on the web server's shared connection (/api/read, /api/dismiss, etc.).
     """
     cfg: AppConfig = load_config(config_path)
+    if cfg.health_review.desktop_only:
+        raise DesktopWorkflowOnlyError(DESKTOP_WORKFLOW_MESSAGE)
     needs_ollama = not dry_run and cfg.llm.provider in ("ollama", "fallback")
 
     with DigestPipeline(config_path) as pipeline:

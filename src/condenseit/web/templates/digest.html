@@ -85,12 +85,16 @@
 {% else %}
 <div class="card empty-state">
   <h2>No digest yet</h2>
+  {% if request.app.state.desktop_workflow_only %}
+  <p>Use <strong>workbench/open-workbench.cmd</strong> on Windows for new issues.</p>
+  {% else %}
   <p>Click <strong>Run digest</strong> in the header to generate one now.</p>
   <p class="text-muted">Ollama runs on your Mac (Metal). The Docker UI uses
     <code>host.docker.internal</code> to reach it.</p>
   <p style="margin-top:1rem">
     <a href="/admin/sources" class="btn">Configure sources</a>
   </p>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}

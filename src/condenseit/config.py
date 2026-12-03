@@ -14,6 +14,15 @@ logger = logging.getLogger(__name__)
 TrustTier = Literal["primary", "authoritative", "reputable", "discovery"]
 PublicationMode = Literal["direct", "corroborate", "discovery_only"]
 
+DESKTOP_WORKFLOW_MESSAGE = (
+    "This health profile runs from the Windows workbench. "
+    "Open workbench/open-workbench.cmd to search WeChat and prepare Xiumi drafts."
+)
+
+
+class DesktopWorkflowOnlyError(ValueError):
+    """The selected profile uses the desktop workbench for new runs."""
+
 # First-run credential when nothing is set in DB or env (override in production).
 LOCAL_INSTALL_FALLBACK_CREDENTIAL = (
     os.environ.get("CONDENSEIT_DEFAULT_PASSWORD", "").strip() or "condense" + "it"
@@ -100,6 +109,7 @@ class HealthReviewConfig(BaseModel):
     """Extra publication safeguards for the health edition only."""
 
     enabled: bool = False
+    desktop_only: bool = False
     require_publication_date: bool = True
     hold_person_events: bool = True
     contributor_markers: list[str] = Field(default_factory=list)

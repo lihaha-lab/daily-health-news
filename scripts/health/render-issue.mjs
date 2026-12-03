@@ -62,11 +62,13 @@ function articleCard(article) {
 
 function productCard(product) {
   const title = required(product.title, "product title");
-  return `<section style="background:${warm};border-radius:12px;margin:0 0 12px;padding:16px">
-    ${image(product.imageUrl, title)}
+  const qr = product.qrUrl ? `<img src="${escape(https(product.qrUrl, "product QR code").href)}" alt="${title}二维码" style="display:block;width:128px;max-width:100%;height:auto;margin:10px auto 0">` : "";
+  return `<section style="box-sizing:border-box;width:100%;background:${warm};border-radius:12px;margin:0 0 12px;padding:16px">
     <p style="font-size:18px;font-weight:700;margin:0 0 8px">${title}</p>
+    ${image(product.imageUrl, title)}
     <p style="font-size:13px;color:#777;margin:0 0 8px">${required(product.description, "product description")}</p>
-    <a href="${escape(https(product.url, "product link").href)}" style="font-size:14px;color:${red}">了解详情 ↗</a>
+    <p style="margin:0;text-align:left"><a href="${escape(https(product.url, "product link").href)}" style="font-size:14px;color:${red};font-weight:700;text-decoration:underline">了解详情 ↗</a></p>
+    ${qr}
   </section>`;
 }
 
@@ -78,8 +80,8 @@ function interaction(title, value, color, background) {
 
 const { number, articles, products = [] } = issue;
 if (!Number.isInteger(number) || number < 1 || !Array.isArray(articles) || articles.length !== 5 ||
-    !Array.isArray(products) || products.length > 2) {
-  throw new Error("Expected a positive issue number, five articles and up to two products");
+    !Array.isArray(products) || products.length > 4) {
+  throw new Error("Expected a positive issue number, five articles and up to four products");
 }
 const edition = String(number).padStart(3, "0");
 const title = required(issue.title, "issue title");

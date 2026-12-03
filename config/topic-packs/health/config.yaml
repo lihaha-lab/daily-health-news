@@ -14,7 +14,7 @@ briefing:
   audience: "中国大陆普通居民，关注心脏及心脑血管健康"
   editorial_guidance:
     - "优先心梗、心脏骤停、猝死、冠心病、心衰及心律失常；高血压、血脂作为辅助主题"
-    - "只引用来源库内公众号的原文链接；优先近7天，不早于最近两个月，明确区分发布日期与采集日期"
+    - "在微信全局搜索中发现可信公众号原文，明确区分发布日期与采集日期"
     - "简报仅呈现日期、加粗标题、来源和内容摘要；原文链接保留在新闻表格"
     - "摘要简洁易懂，只按来源实际表达概括；搜索摘录不完整时不得补写正文事实"
     - "人物事件只按公众号原文表述，不推断死亡原因或将相关性说成因果"
@@ -23,31 +23,21 @@ briefing:
   disclaimer: ""
 
 schedule:
-  timezone: "Pacific/Auckland"
-  times: ["11:00"]
+  timezone: "Asia/Shanghai"
+  times: []
 
-# This is the only account list used by the health edition.
-# Paths are relative to this configuration file, including inside Docker.
+# Retained for reference and review history. The desktop workbench searches
+# WeChat globally and does not use this catalog as a collection queue.
 wechat_sources:
   enabled: true
   catalog_path: "wechat_news_sources_cn.yaml"
-  manual_only: true
-  sequential_batches: true
-  lookback_days: 62
-  lookback_months: 2
-  recent_days: 7
-  max_accounts_per_run: 50
-  pages_per_account: 10
-  stale_pages_before_skip: 2
-  search_all_keywords: true
-  request_interval_seconds: 6
-  hypertension_max_fraction: 0.2
-  keywords: ["心梗", "心脏骤停", "冠心病", "猝死", "心衰", "心律失常", "心血管", "脑梗", "高血压"]
+  keywords: ["心梗", "心脏骤停", "猝死", "心衰", "房颤", "卒中", "高血压"]
 
 # These checks apply only when digest publishing is enabled again.
 # Human review collection uses the source excerpt and does not fact-check claims.
 health_review:
   enabled: true
+  desktop_only: true
   require_publication_date: true
   hold_person_events: true
   minimum_source_text_chars: 120

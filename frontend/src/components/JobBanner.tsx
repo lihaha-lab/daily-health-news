@@ -32,8 +32,13 @@ export function JobBanner() {
   const job = useComputed(() => jobSignal.value);
 
   useEffect(() => {
-    if (job.value.state === 'running') startPolling();
-    return stopPolling;
+    let mounted = true;
+    api.getJobStatus().then(current => {
+      if (!mounted) return;
+      jobSignal.value = current;
+      if (current.state === 'running') startPolling();
+    }).catch(() => {});
+    return () => { mounted = false; stopPolling(); };
   }, []);
 
   async function run() {
@@ -53,6 +58,7 @@ export function JobBanner() {
   }
 
   const state = job.value.state;
+  if (job.value.desktopOnly) return <span>Run from the Windows workbench</span>;
 
   return (
     <Button

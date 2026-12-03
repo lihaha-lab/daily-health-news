@@ -13,10 +13,14 @@
       <span>CondenseIt</span>
     </a>
     <div class="header-actions">
+      {% if request.app.state.desktop_workflow_only %}
+      <span>Run from the Windows workbench</span>
+      {% else %}
       <button type="button" id="run-digest-btn" class="btn btn-sm"
         {% if digest_job().state == 'running' %}disabled{% endif %}>
         {% if digest_job().state == 'running' %}Running…{% else %}Run digest{% endif %}
       </button>
+      {% endif %}
       <a href="/admin/" class="btn btn-sm">Admin</a>
     </div>
   </header>
