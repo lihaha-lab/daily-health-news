@@ -53,21 +53,21 @@ function articleCard(article) {
     <section style="background:${warm};border-bottom:1px solid ${border};padding:12px 16px;font-size:15px;font-weight:700;line-height:1.5"><span style="background:${red};color:#fff;border-radius:4px;padding:1px 8px;margin-right:7px;font-size:11px;white-space:nowrap">${required(article.topic, "article topic")}</span>${title}</section>
     <section style="padding:0 16px;color:#000;font-size:14px;line-height:1.8">
       ${image(article.imageUrl, title)}
-      <p style="margin:0 0 10px"><strong style="font-size:12px;color:${red}">摘要</strong> ${required(article.summary, "summary")}</p>
-      <p style="margin:0"><strong style="font-size:12px;color:${red}">启示</strong> ${required(article.takeaway, "takeaway")}</p>
+      <p style="margin:0 0 10px"><strong style="font-size:12px;color:${red}">Summary</strong> ${required(article.summary, "summary")}</p>
+      <p style="margin:0"><strong style="font-size:12px;color:${red}">Takeaway</strong> ${required(article.takeaway, "takeaway")}</p>
     </section>
-    <section style="padding:12px 16px 14px;font-size:12px;line-height:1.7;color:#95928A">来源 · ${required(article.source, "publisher")} · ${sourceDate} · <a style="color:${red};text-decoration:underline" href="${original(article.url)}">查看公众号原文</a></section>
+    <section style="padding:12px 16px 14px;font-size:12px;line-height:1.7;color:#95928A">Source | ${required(article.source, "publisher")} · ${sourceDate} · <a style="color:${red};text-decoration:underline" href="${original(article.url)}">Read the original article</a></section>
   </section>`;
 }
 
 function productCard(product) {
   const title = required(product.title, "product title");
-  const qr = product.qrUrl ? `<img src="${escape(https(product.qrUrl, "product QR code").href)}" alt="${title}二维码" style="display:block;width:128px;max-width:100%;height:auto;margin:10px auto 0">` : "";
+  const qr = product.qrUrl ? `<img src="${escape(https(product.qrUrl, "product QR code").href)}" alt="${title} QR code" style="display:block;width:128px;max-width:100%;height:auto;margin:10px auto 0">` : "";
   return `<section style="box-sizing:border-box;width:100%;background:${warm};border-radius:12px;margin:0 0 12px;padding:16px">
     <p style="font-size:18px;font-weight:700;margin:0 0 8px">${title}</p>
     ${image(product.imageUrl, title)}
     <p style="font-size:13px;color:#777;margin:0 0 8px">${required(product.description, "product description")}</p>
-    <p style="margin:0;text-align:left"><a href="${escape(https(product.url, "product link").href)}" style="font-size:14px;color:${red};font-weight:700;text-decoration:underline">了解详情 ↗</a></p>
+    <p style="margin:0;text-align:left"><a href="${escape(https(product.url, "product link").href)}" style="font-size:14px;color:${red};font-weight:700;text-decoration:underline">View details ↗</a></p>
     ${qr}
   </section>`;
 }
@@ -92,32 +92,32 @@ const headlines = articles.map((article, index) => `<tr>
 const firstIssueDate = number === 1 && issue.displayDate
   ? `<p style="margin:3px 0;font-size:12px">${escape(issue.displayDate)}</p>` : "";
 const productSection = products.length ? `<section>
-  <p style="color:#9E3535;font-weight:700;font-size:15px">本期健康产品</p>
+  <p style="color:#9E3535;font-weight:700;font-size:15px">Products in this issue</p>
   ${products.map(productCard).join("")}
 </section>` : "";
 
 const html = `<!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <body><section style="box-sizing:border-box;max-width:680px;margin:auto;padding:16px;color:#222;line-height:1.6;font-family:sans-serif">
   <section style="background:${red};color:#fff;border-radius:14px;padding:26px 22px 22px;margin-bottom:16px">
-    <p style="font-size:12px;margin:0">每日健康新闻 · 第 ${edition} 期</p>
+    <p style="font-size:12px;margin:0">Daily Health News · Issue ${edition}</p>
     <h1 style="font-size:22px;line-height:1.4;margin:4px 0">${title}</h1>
     ${firstIssueDate}
-    <p style="font-size:12px;margin:0">心脑健康 · 5 条精选</p>
+    <p style="font-size:12px;margin:0">Heart and brain health | 5 selected stories</p>
   </section>
   <p style="font-size:15px;line-height:2;padding:0 14px"><span style="background:#EDF7F1">${required(issue.intro, "intro")}</span></p>
   <section style="background:#FDF3F0;border-radius:12px;padding:16px;margin:16px 0 18px">
-    <strong style="font-size:16px">30 秒速览</strong>
+    <strong style="font-size:16px">30-second overview</strong>
     <table role="presentation" style="border-collapse:collapse;width:100%;font-size:16px;font-weight:700;line-height:1.75"><tbody>${headlines}</tbody></table>
   </section>
   ${articles.map(articleCard).join("")}
-  ${interaction("今日小行动", issue.action, "#3B6D11", "#EEF3EA")}
-  ${interaction("今日话题", issue.discussion, "#185FA5", "#EEF4FB")}
+  ${interaction("Today's action", issue.action, "#3B6D11", "#EEF3EA")}
+  ${interaction("Discussion", issue.discussion, "#185FA5", "#EEF4FB")}
   ${productSection}
-  <p style="font-size:12px;color:#777">${required(issue.footer, "footer")} · 每日健康新闻第 ${edition} 期</p>
+  <p style="font-size:12px;color:#777">${required(issue.footer, "footer")} · Daily Health NewsIssue ${edition}</p>
 </section></body></html>`;
 
 writeFileSync(output, html, { encoding: "utf8", flag: "wx" });

@@ -1,9 +1,9 @@
-# 秀米商品素材库模板
+# Xiumi Product Catalog Template
 
-初次使用时，复制为 `catalog.md`，填入本机已确认的资料。每项记录商品名、详情页链接、商品图、可选二维码和可使用的介绍。完整链接保留商城附带的参数。
+Copy this file to `catalog.md` and provide locally verified material. For each product, record its name, details URL, image, optional QR code, and approved description. Preserve all parameters supplied by the shop URL.
 
-- 十二导联心电记录仪和养心能量包是默认组合，按此顺序排列。
-- 经筋理疗服务按肩颈或疼痛主题选择，预适应训练按血压或血管主题选择。
-- 统一全宽商品卡、16px 内边距、同宽商品图、独立左对齐的红色下划线「了解详情 ↗」和 128px 居中二维码。
+- The default order is the 12-lead ECG recorder followed by the Heart Care Energy Pack.
+- Select meridian therapy services for relevant shoulder, neck, or pain coverage. Preconditioning Training may accompany blood-pressure or vascular topics.
+- Use the same full-width native card for every product: 16px padding, equal-width product images, a separate left-aligned red underlined `View details` link, and a centered 128px QR code.
 
-缺少已经核对的链接或配图时，记录待核对项。实际商品资料保存在本机的 `catalog.md` 和素材文件中。
+Record missing verified links or images as review findings. Keep actual product records and assets in the local `catalog.md` and asset files.

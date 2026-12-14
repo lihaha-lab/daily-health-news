@@ -287,7 +287,7 @@ export function DigestPage({ onDigestLoaded }: DigestPageProps) {
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 4h.01M10.3 3.9 1.9 18.2A1.5 1.5 0 003.2 20.5h17.6a1.5 1.5 0 001.3-2.3L13.7 3.9a1.9 1.9 0 00-3.4 0z" />
         </svg>
         <p>
-          AI 整理草稿。转发或发布前，请人工核对事实、日期、数字和原始来源；涉及健康信息时，尤其核对药品名称、适用地区及处置建议。
+          AI-prepared draft. Verify facts, dates, numbers, and original sources before sharing or publishing. For health coverage, carefully check medicine names, applicable regions, and recommended actions.
         </p>
       </aside>
 

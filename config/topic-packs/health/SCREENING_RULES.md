@@ -1,49 +1,50 @@
-# 心脑血管新闻人工筛选规则
+# Human Screening Rules for Heart and Cerebrovascular News
 
-更新：2026-11-19。飞书共343条，明确人工审核199条，其中75条入选、124条淘汰，另有139条待审、5条空白。比11月12日快照，12条由入选改为淘汰，理由均为“新闻时间过早”。本轮没有新增主题偏好。
+Updated 2026-11-19. The recorded Feishu snapshot contained 343 articles: 199 explicit human decisions, including 75 accepted and 124 rejected, plus 139 pending and five blank states. Since the 2026-11-12 snapshot, 12 accepted articles were rejected as too old. This historical snapshot does not override later human decisions.
 
-## 来源与内容边界
+## Sources and factual boundaries
 
-- 收集公众号原文，保留实际公众号来源、发布日期、原文长期链接和简短摘录；公众号原文打不开时如实注明，不能把网站同稿称作已核读的公众号正文。
-- 优先具体心梗、心脏骤停、猝死、心肌损伤、心律失常病例，尤其运动中/后发病、年轻人发病、异常被忽视或延误就医。未披露死因只写来源已披露的内容，猝死、心脏骤停不等于确诊心梗。
-- 选题要带来明确事实或知识：具体年龄、发生场景、危险信号、风险指标、检查意识。不能只写“有一篇文章谈到了心脏健康”。
-- 与同一事件有关的公众号报道只保留一条，优先权威、信息完整、原文可追溯的版本；已人工淘汰的同稿不得换个媒体重新收进来。
+- Retain the actual WeChat publisher, original publication date, stable article URL, and a short excerpt. If the original cannot be opened, report that limitation. A matching website story does not prove that the WeChat original was reviewed.
+- Prefer specific cases involving myocardial infarction, cardiac arrest, sudden death, myocardial injury, or arrhythmia, especially during or after exercise, in younger people, or where warning signs were missed. Report only disclosed facts. Sudden death and cardiac arrest do not establish a myocardial-infarction diagnosis.
+- Stories need concrete information: age, setting, warning signs, risk indicators, or relevant examinations. Merely stating that an article concerns heart health is insufficient.
+- Keep one version per event, favoring an attributable and sufficiently complete source. Do not reintroduce a human-rejected story under a different publisher or headline.
 
-## 展示时效与增量检索
+## Timeliness and incremental search
 
-- 发布日期早于2026年9月1日的新闻暂不入选，也不分配到秀米展示期号。从2026年9月1日起的稿件仍按正常编辑标准和人工审核处理。
-- “新闻时间过早”只反映日期偏好。日期核定优先使用原文显示的发布日期，并单独记录报道事件的实际发生时间。旧闻换链接、转载或改写标题不会刷新原事件日期。
-- 增量采集从最近一次有记录的筛选截止日接续到执行当天。边界日可以重叠，用去掉跟踪参数的公众号原文标识和事件两层去重。公开索引的历史审核队列把新候选写作待审。当前桌面微信采集采用2026年11月1日（含）之后的原文，核读并去重后写入「每日新闻」，标记为「自动选入」。既有人工审核状态、理由与期号由人工维护。
+- Temporarily exclude originals published before 2026-09-01 from new selections and issue assignments. Later originals remain subject to normal editorial review.
+- Prefer the publication date shown in the original and separately record the actual event date. Republishing, linking, or retitling old coverage does not make the event new.
+- Resume incremental searches from the last recorded cutoff through the execution date. Overlap the boundary date if necessary and deduplicate by stable original identity and event.
+- Historical public-index candidates use pending review. The current desktop workflow collects originals published on or after 2026-11-01, reviews them in WeChat, and appends eligible records as automatic selections. Preserve existing human states, reasons, and issue assignments.
 
-## 11月12日确认的编辑偏好
+## Editorial preferences confirmed on 2026-11-12
 
-1. 急救成功、暖医、好人救援、机构赞誉为主的文章降低优先级；不是看到正文提到抢救或AED就拒绝病例。人工已入选的获救案例仍保留，不自动撤销。
-2. 脑卒中、脑梗、脑出血、眼中风及普通大脑衰老文章暂为低优先级，重点转向心脏。已有个别脑梗病例入选，说明不是医学上的“脑血管与心血管无关”，也不是全类别永久禁收；新文章仍送人工判断。
-3. 单纯高血压、降压方法为辅助且低优先级，不能挤占心梗/猝死主线。以心律失常或心梗风险为核心、仅把高血压作为危险因素的报道，不因正文含“高血压”自动淘汰。用户最新仍允许血压相关选题，不能推导为绝对禁收。
-4. 术后专业用药、康复实验、纤维化等临床细节降低优先级；学术研究须有普通人能理解的实质知识，不能用期刊名称代替内容价值。
-5. “太泛”“不够吸引人”“与业务无关”等保留为具体对照案例；不自动推广到所有饮食、运动、喝水、季节、血脂文章。当前已入选的喝水、饮食、泡脚、熬夜内容是保留的正例。
-6. 缺原文链接、链接过期属于来源可用性问题，不能误学成该健康主题不受欢迎。新候选应优先补全公众号原文；无法打开需注明，不默认等同链接已失效。保留原有人工淘汰，补链后也不能自动改审核状态。
-7. 时效性要看事件发生时间、文章发布时间、数据统计年份三者。月份已经过去的季节性标题、旧事件重发、很早的统计不能包装成当下新消息。日常候选优先近7天、通常不早于2个月；专门授权的一年范围历史补采仍保留其断点和检索边界，但旧闻排序降低，不能冒充新近事件。
+1. Lower the priority of rescue-success praise, exemplary-clinician stories, institutional celebration, and general good-deed coverage. Mentioning an AED or rescue does not by itself disqualify a concrete medical case. Preserve cases already accepted by a human editor.
+2. Lower the priority of stroke, cerebral infarction, brain hemorrhage, ocular stroke, and general brain-aging stories relative to heart-health cases. Existing accepted stroke cases remain valid; this is a priority preference, not a permanent category ban.
+3. Treat uncomplicated hypertension and blood-pressure advice as supporting topics that should not displace the myocardial-infarction or sudden-death focus. A heart-centered case remains eligible when hypertension is merely a risk factor. The user's later instructions continue to allow relevant blood-pressure topics.
+4. Lower the priority of specialist postoperative medication, rehabilitation experiments, fibrosis, and similar clinical detail. Research coverage needs a meaningful point understandable to ordinary readers, rather than a journal name alone.
+5. Preserve specific examples of vague, unengaging, or irrelevant coverage without generalizing those judgments to all diet, exercise, hydration, seasonal, or lipid stories. Existing accepted hydration, diet, foot-bath, and sleep-related articles are positive examples.
+6. Missing or inaccessible original links are source-availability problems, not evidence against the health topic. Try to recover the original, report unresolved access, and preserve human rejection until an editor changes it.
+7. Distinguish event date, publication date, and statistical reference year. Do not present expired seasonal coverage, republished events, or old statistics as current. Routine candidates should preferably be within seven days and normally within two months; explicitly authorized historical collection keeps its own boundaries and checkpoints.
 
-## 继续降低优先级的题材
+## Additional lower-priority material
 
-- 支架或专业介入方案、超声与核磁选择等医疗方案细节。
-- 缺钾、低钠盐为主要卖点的专题、其他产品广告、辟谣诈骗系列、医院活动预告/义诊/获奖/技术首例/采购公告。
-- 重点为法律赔偿、家庭社会纠纷或抢救室猎奇行为，而非心脏风险的报道。
-- 肺栓塞、小肠、糖尿病等其他疾病主线，不能仅凭“血栓”“猝死”关键词归为心梗。明确人工入选的特殊病例优先于一般降权。
-- 地区流行病学统计优先全国、广东/深圳；外地具体病例只要有普遍风险提示意义仍可候选，不按地名一刀切。
+- Stents, specialist intervention choices, imaging-modality comparisons, or other technical treatment decisions.
+- Potassium deficiency or low-sodium salt as the main product hook; unrelated product advertisements; anti-fraud rumor coverage; hospital event notices, awards, procurement, first-procedure publicity, or free-clinic announcements.
+- Legal compensation, family disputes, or sensational emergency-room behavior without a substantial heart-health point.
+- Pulmonary embolism, intestinal disease, diabetes, and other noncardiac main topics. A reference to a clot or sudden death does not establish myocardial infarction. Explicit human acceptance takes priority over general down-ranking.
+- Prefer national and Guangdong/Shenzhen population statistics. A specific case from another region may still convey a broadly relevant warning; location is not an automatic exclusion.
 
-## 人工标签优先与防止误学
+## Human decisions and interpretation
 
-- 每次重新读取最新飞书标签及理由；待审、空白不是淘汰，空白理由不猜。
-- 同一规范化标题同时有入选和淘汰时保持中性，记冲突，不自行挑一个标签。
-- 一条人工审核记录当前为淘汰，但理由写“搭配 护心包和预适应训练仪发布”，属于状态/备注语义矛盾。当前仍按淘汰，不擅改；不从此备注激活新的负面主题规则。
-- 一条人工审核记录当前为入选，理由含“没原因单纯叙事事件”；仍按入选，不用理由文字反转标签。
-- 产品搭配、业务推广相关备注只作为编辑偏好，不能当作医学疗效证据。不得因为“对设备不利”就歪曲研究、删除已知的重要风险信息，或把产品说成必然预防猝死、心梗脑梗。
-- 用户给出的四产品搭配用于后续编辑相关性，不是本次新闻审核状态，也不自动为新闻添加商品。商品匹配与新闻审核分开。
+- Read the latest labels and reasons on every run. Pending and blank states are not rejections. Do not invent a missing reason.
+- If the same normalized title has conflicting human labels, record the conflict and remain neutral rather than choosing one label.
+- A rejected record whose note suggests a product pairing remains rejected. A positive note does not authorize changing its state or creating a new negative topic rule.
+- An accepted record with a critical note remains accepted. Do not invert its state based on the note alone.
+- Product-pairing notes are editorial preferences, not medical evidence. Do not distort studies, remove material risks, or promise that a device prevents sudden death, myocardial infarction, or stroke.
+- Product matching and news screening are separate decisions. The user's four-product catalog does not automatically attach a product to every candidate.
 
-## 程序与手工采集如何使用
+## Programmatic and manual review
 
-`src/condenseit/services/review_policy.py`的`feedback_profile`每次重建明确标签档案；同标题人工入选+8、淘汰-8，标签冲突0；仅已被实际理由激活的主题规则每项-4，仅调整排序、不自动淘汰。新增急救成功、脑血管主线、纯高血压、临床随访细节四类标题降权。正文顺带提及这些词不触发标题规则；人工明确标签优先。
+`feedback_profile` in `src/condenseit/services/review_policy.py` reconstructs explicit decisions on every run. An exact accepted title adds 8; a rejected title subtracts 8; conflicting labels contribute zero. Topic preferences activated by actual reasons each subtract 4 and affect ranking only. Rescue-success, cerebrovascular-main-topic, hypertension-only, and specialist-follow-up preferences apply to the headline, not incidental body mentions. Explicit human decisions take priority.
 
-时效、链接可用性及主观内容质量需要结合实际日期、可读来源和案例作判断，不能只靠标题关键词假装理解。手工微信采集也应先读本文件和飞书最新结果。反馈同步是本地可解释的档案与评分，不是大模型微调。后续常规队列会再次回读飞书；不得用本次快照永久覆盖未来人工修改。
+Source-language matching terms are represented with ASCII Unicode escapes so exact runtime behavior is preserved without non-English source characters. Timeliness, link availability, and editorial quality still require actual dates, readable sources, and case-specific judgment. Feedback synchronization is an explainable local profile and scoring process, not model fine-tuning. A historical snapshot must never overwrite later human changes.

@@ -146,7 +146,7 @@ _BRACE_RE = re.compile(r"\{.*\}", re.DOTALL)
 _FENCE_OPEN_RE = re.compile(r"^```(?:json)?\s*", re.IGNORECASE)
 
 # Detects the start of a Chinese LLM refusal phrase that some multilingual
-# models append mid-response (e.g. "作为一个人工智能语言模型...").
+# models append mid-response (e.g. "As an AI language model...").
 # We strip from the first run of consecutive CJK characters onward when that
 # run comprises the majority of the remaining text, so we don't accidentally
 # truncate article titles that legitimately contain a single CJK character.
@@ -200,7 +200,7 @@ def _strip_non_latin_tail(value: str, preserve_non_latin: bool = False) -> str:
 
 def _dedupe_repeated_sentences(value: str) -> str:
     """Remove exact repeated sentences while preserving their original order."""
-    sentences = re.findall(r".+?(?:[。！？.!?](?:\s+|$)|$)", value.strip())
+    sentences = re.findall(r".+?(?:[\u3002\uff01\uff1f.!?](?:\s+|$)|$)", value.strip())
     result: list[str] = []
     seen: set[str] = set()
     for sentence in sentences:
@@ -500,7 +500,7 @@ def build_chat_user_prompt(
     )
     para_word = "paragraph" if max_summary_paragraphs == 1 else "paragraphs"
     unknown_scope = (
-        "来源未说明"
+        "Not specified by the source"
         if language.casefold() in {"chinese", "zh", "zh-cn", "zh-tw"}
         else "not specified in the source"
     )
@@ -510,10 +510,10 @@ def build_chat_user_prompt(
         f"in exactly this structure. All values must be written in {language}:\n"
         f"{{\n"
         '  "translated_title": "<faithful, concise translation of the source '
-        f'title in {language}; preserve medicine, chemical, product, and '
+        f"title in {language}; preserve medicine, chemical, product, and "
         'organization names exactly; do not add claims>",\n'
         '  "hook_title": "<short, engaging reader-facing headline in '
-        f'{language}, at most 24 Chinese characters when writing Chinese; '
+        f"{language}, at most 24 Chinese characters when writing Chinese; "
         'accurate to the source, no clickbait or unsupported health claims>",\n'
         '  "geographic_scope": "<country or region explicitly stated in the '
         f'source; otherwise say {unknown_scope}>",\n'
@@ -521,7 +521,7 @@ def build_chat_user_prompt(
         'characters when writing Chinese>",\n'
         f'  "key_takeaways": [{takeaway_placeholders}],\n'
         f'  "summary": "<concise source-grounded summary in {language}, '
-        f'{max_summary_paragraphs} short {para_word}, at most 160 Chinese '
+        f"{max_summary_paragraphs} short {para_word}, at most 160 Chinese "
         'characters when writing Chinese; do not repeat tldr or takeaways>",\n'
         '  "relevance_to_you": "<one restrained sentence explaining relevance '
         'to the stated audience; say when no direct personal action is implied>",\n'

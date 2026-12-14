@@ -31,9 +31,9 @@ if ($Mode -eq 'snapshot') {
 }
 
 $plan = Get-Content -LiteralPath $InputPath -Raw -Encoding utf8 | ConvertFrom-Json
-if ($plan.issueName -cnotmatch '^第[一二三四五六七八九十百零]+期$' -or @($plan.articles).Count -ne 5) { throw 'Expected one issue with five articles.' }
+if ($plan.issueName -cnotmatch "^`u{7b2c}[`u{4e00}`u{4e8c}`u{4e09}`u{56db}`u{4e94}`u{516d}`u{4e03}`u{516b}`u{4e5d}`u{5341}`u{767e}`u{96f6}]+`u{671f}`$" -or @($plan.articles).Count -ne 5) { throw 'Expected one issue with five articles.' }
 if (@($plan.articles.recordId | Select-Object -Unique).Count -ne 5) { throw 'Duplicate record in the requested issue.' }
-if (@($review | Where-Object { $_.fields.'展示期号' -ceq $plan.issueName }).Count) { throw 'Issue already exists in the review table.' }
+if (@($review | Where-Object { $_.fields."`u{5c55}`u{793a}`u{671f}`u{53f7}" -ceq $plan.issueName }).Count) { throw 'Issue already exists in the review table.' }
 
 $dailyIndex = @{}
 foreach ($record in $daily) { $dailyIndex[$record.record_id] = $record }
@@ -41,18 +41,18 @@ $updates = @()
 foreach ($article in $plan.articles) {
     $row = $dailyIndex[$article.recordId]
     if (-not $row -or $article.recordId -cnotmatch '^rec[A-Za-z0-9]+$' -or
-        $row.fields.'审核状态' -cnotin '入选','自动选入' -or $row.fields.'来源链接' -cne $article.url -or
-        ($row.fields.'展示期号' -and $row.fields.'展示期号' -cne $plan.issueName)) {
+        $row.fields."`u{5ba1}`u{6838}`u{72b6}`u{6001}" -cnotin "`u{5165}`u{9009}","`u{81ea}`u{52a8}`u{9009}`u{5165}" -or $row.fields."`u{6765}`u{6e90}`u{94fe}`u{63a5}" -cne $article.url -or
+        ($row.fields."`u{5c55}`u{793a}`u{671f}`u{53f7}" -and $row.fields."`u{5c55}`u{793a}`u{671f}`u{53f7}" -cne $plan.issueName)) {
         throw 'A scheduled article is no longer eligible or does not match its original link.'
     }
-    if ($row.fields.'展示期号' -cne $plan.issueName) {
-        $updates += @{ record_id = $row.record_id; fields = @{ '展示期号' = $plan.issueName } }
+    if ($row.fields."`u{5c55}`u{793a}`u{671f}`u{53f7}" -cne $plan.issueName) {
+        $updates += @{ record_id = $row.record_id; fields = @{ "`u{5c55}`u{793a}`u{671f}`u{53f7}" = $plan.issueName } }
     }
 }
-$collisions = @($daily | Where-Object { $_.fields.'展示期号' -ceq $plan.issueName -and $_.record_id -cnotin $plan.articles.recordId })
+$collisions = @($daily | Where-Object { $_.fields."`u{5c55}`u{793a}`u{671f}`u{53f7}" -ceq $plan.issueName -and $_.record_id -cnotin $plan.articles.recordId })
 if ($collisions.Count) { throw 'Issue already has other daily news records.' }
 if ($updates.Count) {
-    $field = @(Read-FeishuPages "$dailyUrl/fields" $headers | Where-Object field_name -CEQ '展示期号')
+    $field = @(Read-FeishuPages "$dailyUrl/fields" $headers | Where-Object field_name -CEQ "`u{5c55}`u{793a}`u{671f}`u{53f7}")
     if ($field.Count -ne 1 -or $field[0].type -ne 3) { throw 'Issue field must be a single-select field.' }
     $options = @($field[0].property.options)
     if ($plan.issueName -cnotin $options.name) {
@@ -65,7 +65,7 @@ if ($updates.Count) {
     }
     Invoke-FeishuJson Post "$dailyUrl/records/batch_update" @{ records = $updates } $headers | Out-Null
 }
-$confirmed = @(Read-FeishuPages "$dailyUrl/records" $headers | Where-Object { $_.fields.'展示期号' -ceq $plan.issueName })
+$confirmed = @(Read-FeishuPages "$dailyUrl/records" $headers | Where-Object { $_.fields."`u{5c55}`u{793a}`u{671f}`u{53f7}" -ceq $plan.issueName })
 if ($confirmed.Count -ne 5 -or @($confirmed | Where-Object { $_.record_id -cnotin $plan.articles.recordId }).Count) {
     throw 'Feishu issue readback does not match the planned records.'
 }

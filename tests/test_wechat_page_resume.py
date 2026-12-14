@@ -28,7 +28,10 @@ def test_captcha_resumes_at_keyword_and_page_not_account_start(monkeypatch):
 
     def first_response(request):
         page = int(request.url.params["page"])
-        return httpx.Response(200, text="请输入验证码" if page == 3 else result(page))
+        return httpx.Response(
+            200,
+            text="\u8bf7\u8f93\u5165\u9a8c\u8bc1\u7801" if page == 3 else result(page),
+        )
 
     with WechatCollector(
         [account],

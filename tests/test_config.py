@@ -23,14 +23,13 @@ def test_app_config_defaults() -> None:
 
 def test_health_pack_requires_cardio_topic() -> None:
     config_path = (
-        Path(__file__).resolve().parents[1]
-        / "config/topic-packs/health/config.yaml"
+        Path(__file__).resolve().parents[1] / "config/topic-packs/health/config.yaml"
     )
     cfg = load_config(config_path)
 
-    assert "心血管" in cfg.required_topic_keywords
-    assert "高血压" in cfg.required_title_keywords
-    assert "健康" not in cfg.required_topic_keywords
+    assert "\u5fc3\u8840\u7ba1" in cfg.required_topic_keywords
+    assert "\u9ad8\u8840\u538b" in cfg.required_title_keywords
+    assert "\u5065\u5eb7" not in cfg.required_topic_keywords
 
 
 def test_max_articles_env_override(

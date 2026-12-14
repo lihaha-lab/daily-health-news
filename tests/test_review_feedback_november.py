@@ -4,31 +4,68 @@ from condenseit.services.review_policy import feedback_adjustment, feedback_prof
 
 
 def sample(title, status, reason=""):
-    return {"fields": {"文本": title, "审核状态": status, "淘汰原因": reason}}
+    return {
+        "fields": {
+            "\u6587\u672c": title,
+            "\u5ba1\u6838\u72b6\u6001": status,
+            "\u6dd8\u6c70\u539f\u56e0": reason,
+        }
+    }
 
 
 def test_new_reasons_rank_related_headlines_lower_but_preserve_case_focus():
     profile = feedback_profile(
         [
-            sample("某暖医事件", "淘汰", "不要这种急救成功的新闻"),
-            sample("某中风文章", "淘汰", "这是脑中风，跟业务无关"),
-            sample("某血压文章", "淘汰", "主要是血压的"),
-            sample("某研究", "淘汰", "讲的是恢复实验 太专业性了"),
+            sample(
+                "\u67d0\u6696\u533b\u4e8b\u4ef6",
+                "\u6dd8\u6c70",
+                "\u4e0d\u8981\u8fd9\u79cd\u6025\u6551\u6210\u529f\u7684\u65b0\u95fb",
+            ),
+            sample(
+                "\u67d0\u4e2d\u98ce\u6587\u7ae0",
+                "\u6dd8\u6c70",
+                "\u8fd9\u662f\u8111\u4e2d\u98ce\uff0c\u8ddf\u4e1a\u52a1\u65e0\u5173",
+            ),
+            sample(
+                "\u67d0\u8840\u538b\u6587\u7ae0",
+                "\u6dd8\u6c70",
+                "\u4e3b\u8981\u662f\u8840\u538b\u7684",
+            ),
+            sample(
+                "\u67d0\u7814\u7a76",
+                "\u6dd8\u6c70",
+                (
+                    "\u8bb2\u7684\u662f\u6062\u590d\u5b9e\u9a8c \u592a\u4e13"
+                    "\u4e1a\u6027\u4e86"
+                ),
+            ),
         ]
     )
     cases = {
-        "暖医瞬间：运动中倒地，护士挽回生命": "rescue_success_focus",
-        "年轻人脑卒中风险": "brain_focus",
-        "降压方法介绍": "hypertension_focus",
-        "术后康复与心肌纤维化": "clinical_followup_focus",
+        (
+            "\u6696\u533b\u77ac\u95f4\uff1a\u8fd0\u52a8\u4e2d\u5012\u5730"
+            "\uff0c\u62a4\u58eb\u633d\u56de\u751f\u547d"
+        ): "rescue_success_focus",
+        "\u5e74\u8f7b\u4eba\u8111\u5352\u4e2d\u98ce\u9669": "brain_focus",
+        "\u964d\u538b\u65b9\u6cd5\u4ecb\u7ecd": "hypertension_focus",
+        (
+            "\u672f\u540e\u5eb7\u590d\u4e0e\u5fc3\u808c\u7ea4\u7ef4\u5316"
+        ): "clinical_followup_focus",
     }
     for title, rule in cases.items():
         score, matches = feedback_adjustment({"title": title}, profile)
         assert score < 0 and rule in matches
     score, matches = feedback_adjustment(
         {
-            "title": "常德马拉松选手突发疾病离世",
-            "content": "现场有急救；既往病史可能涉及高血压，未披露死因。",
+            "title": (
+                "\u5e38\u5fb7\u9a6c\u62c9\u677e\u9009\u624b\u7a81\u53d1\u75be"
+                "\u75c5\u79bb\u4e16"
+            ),
+            "content": (
+                "\u73b0\u573a\u6709\u6025\u6551\uff1b\u65e2\u5f80\u75c5\u53f2"
+                "\u53ef\u80fd\u6d89\u53ca\u9ad8\u8840\u538b\uff0c\u672a\u62ab"
+                "\u9732\u6b7b\u56e0\u3002"
+            ),
         },
         profile,
     )
@@ -38,35 +75,73 @@ def test_new_reasons_rank_related_headlines_lower_but_preserve_case_focus():
 def test_approved_rescue_and_hypertension_case_override_general_penalties():
     profile = feedback_profile(
         [
-            sample("拒绝一则急救稿", "淘汰", "不要这种急救成功的新闻"),
-            sample("拒绝一则血压稿", "淘汰", "这是高血压的"),
-            sample("高血压患者运动中倒地，医生挽回生命", "入选"),
+            sample(
+                "\u62d2\u7edd\u4e00\u5219\u6025\u6551\u7a3f",
+                "\u6dd8\u6c70",
+                "\u4e0d\u8981\u8fd9\u79cd\u6025\u6551\u6210\u529f\u7684\u65b0\u95fb",
+            ),
+            sample(
+                "\u62d2\u7edd\u4e00\u5219\u8840\u538b\u7a3f",
+                "\u6dd8\u6c70",
+                "\u8fd9\u662f\u9ad8\u8840\u538b\u7684",
+            ),
+            sample(
+                "\u9ad8\u8840\u538b\u60a3\u8005\u8fd0\u52a8\u4e2d\u5012\u5730\uff0c\u533b\u751f\u633d\u56de\u751f\u547d",
+                "\u5165\u9009",
+            ),
         ]
     )
     assert feedback_adjustment(
-        {"title": "高血压患者运动中倒地，医生挽回生命"}, profile
+        {
+            "title": (
+                "\u9ad8\u8840\u538b\u60a3\u8005\u8fd0\u52a8\u4e2d\u5012\u5730"
+                "\uff0c\u533b\u751f\u633d\u56de\u751f\u547d"
+            )
+        },
+        profile,
     ) == (8, ["reviewed_selected"])
 
 
 def test_link_age_quality_and_product_notes_do_not_invent_topic_bans():
     profile = feedback_profile(
         [
-            sample("旧报道", "淘汰", "太早之前的新闻了，时效性不行"),
-            sample("死链接", "淘汰", "没链接"),
-            sample("泛泛文章", "淘汰", "太泛了"),
-            sample("状态备注矛盾", "淘汰", "搭配 护心包和预适应训练仪发布"),
+            sample(
+                "\u65e7\u62a5\u9053",
+                "\u6dd8\u6c70",
+                "\u592a\u65e9\u4e4b\u524d\u7684\u65b0\u95fb\u4e86\uff0c\u65f6\u6548\u6027\u4e0d\u884c",
+            ),
+            sample("\u6b7b\u94fe\u63a5", "\u6dd8\u6c70", "\u6ca1\u94fe\u63a5"),
+            sample("\u6cdb\u6cdb\u6587\u7ae0", "\u6dd8\u6c70", "\u592a\u6cdb\u4e86"),
+            sample(
+                "\u72b6\u6001\u5907\u6ce8\u77db\u76fe",
+                "\u6dd8\u6c70",
+                (
+                    "\u642d\u914d \u62a4\u5fc3\u5305\u548c\u9884\u9002\u5e94"
+                    "\u8bad\u7ec3\u4eea\u53d1\u5e03"
+                ),
+            ),
         ]
     )
     assert profile["active_rules"] == []
-    assert feedback_adjustment({"title": "本周运动后心梗病例"}, profile) == (0, [])
-    assert feedback_adjustment({"title": "状态备注矛盾"}, profile) == (
+    assert feedback_adjustment(
+        {"title": "\u672c\u5468\u8fd0\u52a8\u540e\u5fc3\u6897\u75c5\u4f8b"}, profile
+    ) == (0, [])
+    assert feedback_adjustment(
+        {"title": "\u72b6\u6001\u5907\u6ce8\u77db\u76fe"}, profile
+    ) == (
         -8,
         ["reviewed_rejected"],
     )
 
 
 def test_clearing_latest_label_removes_rule_activation():
-    rows = [sample("卒中条目", "淘汰", "这是脑卒中，无关")]
+    rows = [
+        sample(
+            "\u5352\u4e2d\u6761\u76ee",
+            "\u6dd8\u6c70",
+            "\u8fd9\u662f\u8111\u5352\u4e2d\uff0c\u65e0\u5173",
+        )
+    ]
     assert "brain_focus" in feedback_profile(rows)["active_rules"]
-    rows[0]["fields"]["审核状态"] = "待审"
+    rows[0]["fields"]["\u5ba1\u6838\u72b6\u6001"] = "\u5f85\u5ba1"
     assert feedback_profile(rows) == {"samples": [], "active_rules": []}

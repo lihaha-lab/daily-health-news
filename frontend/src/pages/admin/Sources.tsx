@@ -319,28 +319,28 @@ export function SourcesPage() {
     return (
       <div class="space-y-5">
         <header class="flex flex-wrap items-center justify-between gap-3">
-          <h1 class="text-2xl font-bold">微信公众号来源 <span class="text-base font-normal text-gray-500">{sources.length}</span></h1>
-          <span class="text-sm text-gray-500">{catalog.version} · 近{catalog.lookback_days}天 · 每次轮换{catalog.max_accounts_per_run}个</span>
+          <h1 class="text-2xl font-bold">WeChat publishers <span class="text-base font-normal text-gray-500">{sources.length}</span></h1>
+          <span class="text-sm text-gray-500">{catalog.version} · Last {catalog.lookback_days} days; {catalog.max_accounts_per_run} accounts per rotation</span>
         </header>
         <div class="flex flex-wrap gap-3">
-          <input class={`${inputCls} max-w-md`} type="search" placeholder="搜索公众号、地区或类型" value={searchQuery} onInput={(e) => setSearchQuery(e.currentTarget.value)} />
-          <select class={`${inputCls} max-w-xs`} aria-label="公众号类型" value={activeCategory ?? ''} onChange={(e) => setActiveCategory(e.currentTarget.value || null)}>
-            <option value="">全部类型</option>
+          <input class={`${inputCls} max-w-md`} type="search" placeholder="Search publishers, regions, or categories" value={searchQuery} onInput={(e) => setSearchQuery(e.currentTarget.value)} />
+          <select class={`${inputCls} max-w-xs`} aria-label="Publisher category" value={activeCategory ?? ''} onChange={(e) => setActiveCategory(e.currentTarget.value || null)}>
+            <option value="">All categories</option>
             {Array.from(new Set(sources.map((source) => source.category))).sort().map((category) => <option key={category}>{category}</option>)}
           </select>
         </div>
         <div class="overflow-x-auto border border-gray-200 rounded-md">
           <table class="w-full text-sm text-left">
-            <thead class="bg-gray-50 text-gray-600"><tr>{['公众号', '地区', '类型', '优先级', '微信号', '检索'].map((label) => <th key={label} class="px-4 py-3 whitespace-nowrap">{label}</th>)}</tr></thead>
+            <thead class="bg-gray-50 text-gray-600"><tr>{['Publisher', 'Region', 'Category', 'Priority', 'WeChat ID', 'Search'].map((label) => <th key={label} class="px-4 py-3 whitespace-nowrap">{label}</th>)}</tr></thead>
             <tbody>{filteredSources.map((source) => {
               const extra = parseSourceExtra(source);
               return <tr key={source.id} class="border-t border-gray-100">
                 <td class="px-4 py-3 font-medium min-w-48">{source.name}</td>
                 <td class="px-4 py-3 whitespace-nowrap">{extraText(extra, 'province')} {extraText(extra, 'city')}</td>
                 <td class="px-4 py-3 whitespace-nowrap">{source.category}</td>
-                <td class="px-4 py-3 whitespace-nowrap">{({ core: '核心', high: '优先', normal: '普通' } as Record<string, string>)[extraText(extra, 'priority')] ?? '-'}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{({ core: 'Core', high: 'High', normal: 'Normal' } as Record<string, string>)[extraText(extra, 'priority')] ?? '-'}</td>
                 <td class="px-4 py-3">{extraText(extra, 'wechat_id', '-')}</td>
-                <td class="px-4 py-3"><a class="text-teal-700 underline whitespace-nowrap" href={source.url} target="_blank" rel="noopener noreferrer">搜公众号</a></td>
+                <td class="px-4 py-3"><a class="text-teal-700 underline whitespace-nowrap" href={source.url} target="_blank" rel="noopener noreferrer">Search publisher</a></td>
               </tr>;
             })}</tbody>
           </table>

@@ -17,58 +17,58 @@ from condenseit.config import (
 )
 
 _EVENT_CLUES = (
-    "突发疾病",
-    "突然倒地",
-    "突然晕倒",
-    "抢救无效",
-    "因病去世",
-    "突然离世",
-    "因公殉职",
-    "不幸去世",
-    "英年早逝",
+    "\u7a81\u53d1\u75be\u75c5",
+    "\u7a81\u7136\u5012\u5730",
+    "\u7a81\u7136\u6655\u5012",
+    "\u62a2\u6551\u65e0\u6548",
+    "\u56e0\u75c5\u53bb\u4e16",
+    "\u7a81\u7136\u79bb\u4e16",
+    "\u56e0\u516c\u6b89\u804c",
+    "\u4e0d\u5e78\u53bb\u4e16",
+    "\u82f1\u5e74\u65e9\u901d",
 )
 _PERSON_EVENT_WORDS = (
     *_EVENT_CLUES,
-    "猝死",
-    "去世",
-    "死亡",
-    "殉职",
-    "倒地",
-    "抢救",
+    "\u731d\u6b7b",
+    "\u53bb\u4e16",
+    "\u6b7b\u4ea1",
+    "\u6b89\u804c",
+    "\u5012\u5730",
+    "\u62a2\u6551",
 )
 _PERSON_WORDS = (
-    "岁",
-    "男子",
-    "女子",
-    "居民",
-    "民警",
-    "辅警",
-    "干部",
-    "教师",
-    "医生",
-    "消防员",
-    "公务员",
-    "交警",
-    "护士",
-    "教授",
-    "演员",
-    "歌手",
-    "企业家",
-    "企业负责人",
-    "工作人员",
+    "\u5c81",
+    "\u7537\u5b50",
+    "\u5973\u5b50",
+    "\u5c45\u6c11",
+    "\u6c11\u8b66",
+    "\u8f85\u8b66",
+    "\u5e72\u90e8",
+    "\u6559\u5e08",
+    "\u533b\u751f",
+    "\u6d88\u9632\u5458",
+    "\u516c\u52a1\u5458",
+    "\u4ea4\u8b66",
+    "\u62a4\u58eb",
+    "\u6559\u6388",
+    "\u6f14\u5458",
+    "\u6b4c\u624b",
+    "\u4f01\u4e1a\u5bb6",
+    "\u4f01\u4e1a\u8d1f\u8d23\u4eba",
+    "\u5de5\u4f5c\u4eba\u5458",
 )
 _SENSITIVE_CLAIMS = (
-    "心梗",
-    "心肌梗死",
-    "心脏骤停",
-    "心源性猝死",
-    "脑梗",
-    "脑出血",
-    "脑卒中",
-    "卒中",
-    "猝死",
-    "死亡",
-    "去世",
+    "\u5fc3\u6897",
+    "\u5fc3\u808c\u6897\u6b7b",
+    "\u5fc3\u810f\u9aa4\u505c",
+    "\u5fc3\u6e90\u6027\u731d\u6b7b",
+    "\u8111\u6897",
+    "\u8111\u51fa\u8840",
+    "\u8111\u5352\u4e2d",
+    "\u5352\u4e2d",
+    "\u731d\u6b7b",
+    "\u6b7b\u4ea1",
+    "\u53bb\u4e16",
 )
 
 
@@ -251,11 +251,11 @@ def generated_claim_issues(
         for claim in _SENSITIVE_CLAIMS
         if claim in generated and claim not in original
     ]
-    for age in set(re.findall(r"\d{1,3}岁", generated)):
+    for age in set(re.findall(r"\d{1,3}\u5c81", generated)):
         if age not in original:
             issues.append(f"unsupported_age:{age}")
-    if "导致" in generated and not any(
-        word in original for word in ("导致", "引起", "造成")
+    if "\u5bfc\u81f4" in generated and not any(
+        word in original for word in ("\u5bfc\u81f4", "\u5f15\u8d77", "\u9020\u6210")
     ):
         issues.append("unsupported_causation")
     return issues

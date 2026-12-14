@@ -16,12 +16,12 @@ export class Codex extends EventEmitter {
     this.#child.stderr.resume();
     this.#child.stdin.on('error', error => this.#disconnect(error));
     this.#child.on('error', error => this.#disconnect(error));
-    this.#child.on('exit', code => this.#disconnect(new Error(`Codex 执行器已退出（${code ?? '信号'}）`)));
+    this.#child.on('exit', code => this.#disconnect(new Error(`Codex executor exited (${code ?? 'signal'})`)));
   }
 
   async initialize() {
     const result = await this.request('initialize', {
-      clientInfo: { name: 'health_brief_workbench', title: '大健康新闻简报工作台', version: '1.0.0' },
+      clientInfo: { name: 'health_brief_workbench', title: 'Health News Workbench', version: '1.0.0' },
       capabilities: { experimentalApi: false },
     });
     this.#write({ method: 'initialized' });
@@ -33,7 +33,7 @@ export class Codex extends EventEmitter {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.#pending.delete(id);
-        reject(new Error(`Codex 的 ${method} 请求超时`));
+        reject(new Error(`Codex request ${method} timed out`));
       }, timeout);
       this.#pending.set(id, { resolve, reject, timer });
       try {
@@ -56,13 +56,13 @@ export class Codex extends EventEmitter {
 
   close() {
     if (this.#closed) return;
-    this.#disconnect(new Error('Codex 执行器已停止'));
+    this.#disconnect(new Error('Codex executor stopped'));
     this.#child.stdin.end();
     this.#child.kill();
   }
 
   #write(message) {
-    if (this.#closed) throw new Error('Codex 执行器未连接');
+    if (this.#closed) throw new Error('Codex executor is disconnected');
     this.#child.stdin.write(JSON.stringify(message) + '\n');
   }
 
@@ -83,7 +83,7 @@ export class Codex extends EventEmitter {
     clearTimeout(pending.timer);
     this.#pending.delete(message.id);
     if (message.error) {
-      const error = new Error(message.error.message || 'Codex 拒绝了此请求');
+      const error = new Error(message.error.message || 'Codex rejected this request');
       error.code = message.error.code;
       pending.reject(error);
     } else {

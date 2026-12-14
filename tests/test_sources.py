@@ -21,7 +21,7 @@ def test_wechat_catalog_overrides_legacy_sources_and_reloads_edits(tmp_path):
         wechat_sources=WechatSourcesConfig(
             enabled=True,
             catalog_path=str(catalog),
-            keywords=["心梗"],
+            keywords=["\u5fc3\u6897"],
         )
     )
     store = ContentStore(tmp_path / "sources.db")

@@ -52,13 +52,19 @@ class TestSharedPromptHelpers:
     def test_system_prompt_supports_audience_and_editorial_guidance(self) -> None:
         prompt = build_chat_system_prompt(
             "Chinese",
-            "普通公众",
-            ["解释专业术语", "不要提供个体化医疗建议"],
+            "\u666e\u901a\u516c\u4f17",
+            [
+                "\u89e3\u91ca\u4e13\u4e1a\u672f\u8bed",
+                "\u4e0d\u8981\u63d0\u4f9b\u4e2a\u4f53\u5316\u533b\u7597\u5efa\u8bae",
+            ],
         )
 
-        assert "普通公众" in prompt
-        assert "解释专业术语" in prompt
-        assert "不要提供个体化医疗建议" in prompt
+        assert "\u666e\u901a\u516c\u4f17" in prompt
+        assert "\u89e3\u91ca\u4e13\u4e1a\u672f\u8bed" in prompt
+        assert (
+            "\u4e0d\u8981\u63d0\u4f9b\u4e2a\u4f53\u5316\u533b\u7597\u5efa\u8bae"
+            in prompt
+        )
 
     def test_build_chat_user_prompt_contains_title_and_content(self) -> None:
         prompt = build_chat_user_prompt("My Title", "Some content here")
@@ -272,24 +278,41 @@ class TestOpenAISummarizerSummarize:
         )
         chinese_json = json.dumps(
             {
-                "tldr": "监管机构发布了新的药品安全提醒。",
-                "key_takeaways": ["提醒适用于特定批次。", "公众无需普遍恐慌。"],
-                "summary": "该提醒说明了受影响产品及适用地区。",
-                "topics": ["药品安全"],
-                "entities": ["监管机构"],
+                "tldr": (
+                    "\u76d1\u7ba1\u673a\u6784\u53d1\u5e03\u4e86\u65b0\u7684\u836f"
+                    "\u54c1\u5b89\u5168\u63d0\u9192\u3002"
+                ),
+                "key_takeaways": [
+                    "\u63d0\u9192\u9002\u7528\u4e8e\u7279\u5b9a\u6279\u6b21\u3002",
+                    "\u516c\u4f17\u65e0\u9700\u666e\u904d\u6050\u614c\u3002",
+                ],
+                "summary": (
+                    "\u8be5\u63d0\u9192\u8bf4\u660e\u4e86\u53d7\u5f71\u54cd\u4ea7"
+                    "\u54c1\u53ca\u9002\u7528\u5730\u533a\u3002"
+                ),
+                "topics": ["\u836f\u54c1\u5b89\u5168"],
+                "entities": ["\u76d1\u7ba1\u673a\u6784"],
                 "novelty": 2,
             },
             ensure_ascii=False,
         )
         with self._patch_chat(summarizer, chinese_json):
-            result = summarizer.summarize_article({"title": "测试", "content": "内容"})
+            result = summarizer.summarize_article(
+                {"title": "\u6d4b\u8bd5", "content": "\u5185\u5bb9"}
+            )
 
-        assert result["tldr"] == "监管机构发布了新的药品安全提醒。"
+        assert result["tldr"] == (
+            "\u76d1\u7ba1\u673a\u6784\u53d1\u5e03\u4e86\u65b0\u7684\u836f"
+            "\u54c1\u5b89\u5168\u63d0\u9192\u3002"
+        )
         assert result["key_takeaways"] == [
-            "提醒适用于特定批次。",
-            "公众无需普遍恐慌。",
+            "\u63d0\u9192\u9002\u7528\u4e8e\u7279\u5b9a\u6279\u6b21\u3002",
+            "\u516c\u4f17\u65e0\u9700\u666e\u904d\u6050\u614c\u3002",
         ]
-        assert result["summary"] == "该提醒说明了受影响产品及适用地区。"
+        assert result["summary"] == (
+            "\u8be5\u63d0\u9192\u8bf4\u660e\u4e86\u53d7\u5f71\u54cd\u4ea7"
+            "\u54c1\u53ca\u9002\u7528\u5730\u533a\u3002"
+        )
 
     def test_summarize_article_sends_system_prompt(self) -> None:
         summarizer = self._make_summarizer()

@@ -55,13 +55,13 @@ if ($articles.Count -eq 0) {
 $session = Open-HealthFeishuSession $EnvFile
 $dailyUrl = $session.DailyUrl
 $headers = $session.Headers
-$status = '自动选入'
-$statusField = @(Read-FeishuPages "$dailyUrl/fields" $headers | Where-Object field_name -CEQ '审核状态')
+$status = "`u{81ea}`u{52a8}`u{9009}`u{5165}"
+$statusField = @(Read-FeishuPages "$dailyUrl/fields" $headers | Where-Object field_name -CEQ "`u{5ba1}`u{6838}`u{72b6}`u{6001}")
 if ($statusField.Count -ne 1 -or $statusField[0].type -ne 3) {
-    throw 'Expected one single-select review field in 每日新闻.'
+    throw 'Expected one single-select review field in the daily-news table.'
 }
 $options = @($statusField[0].property.options | ForEach-Object { $_.name })
-foreach ($required in '待审', '入选', '淘汰') {
+foreach ($required in "`u{5f85}`u{5ba1}", "`u{5165}`u{9009}", "`u{6dd8}`u{6c70}") {
     if ($required -cnotin $options) { throw "Missing review option $required." }
 }
 
@@ -73,8 +73,8 @@ foreach ($article in $articles) {
     $linkKey = Get-ArticleKey $article.url
     $headline = Get-HeadlineKey $article.title
     $duplicate = {
-        (Get-ArticleKey $_.fields.'来源链接') -ceq $linkKey -or
-        (Get-HeadlineKey $_.fields.'文本') -ceq $headline
+        (Get-ArticleKey $_.fields."`u{6765}`u{6e90}`u{94fe}`u{63a5}") -ceq $linkKey -or
+        (Get-HeadlineKey $_.fields."`u{6587}`u{672c}") -ceq $headline
     }
     if (@($dailyRows | Where-Object $duplicate).Count) {
         $skipped++
@@ -83,8 +83,8 @@ foreach ($article in $articles) {
     $known = @($reviewRows | Where-Object $duplicate)
     if ($CopyFromReview) {
         $pending = @($known | Where-Object {
-            $_.fields.'来源链接' -ceq $article.url -and $_.fields.'文本' -ceq $article.title -and
-            $_.fields.'审核状态' -ceq '待审'
+            $_.fields."`u{6765}`u{6e90}`u{94fe}`u{63a5}" -ceq $article.url -and $_.fields."`u{6587}`u{672c}" -ceq $article.title -and
+            $_.fields."`u{5ba1}`u{6838}`u{72b6}`u{6001}" -ceq "`u{5f85}`u{5ba1}"
         })
         if ($known.Count -ne 1 -or $pending.Count -ne 1) { throw 'Expected one exact pending reference record.' }
     } elseif ($known.Count) {
@@ -92,12 +92,12 @@ foreach ($article in $articles) {
         continue
     }
     $fields = @{
-        '文本' = $article.title
-        '发布日期' = $article.date
-        '来源链接' = $article.url
-        '内容摘录' = $article.excerpt
-        '审核状态' = $status
-        '初筛提示' = "公众号：$($article.source)。微信客户端已核读原文。$($article.topic)"
+        "`u{6587}`u{672c}" = $article.title
+        "`u{53d1}`u{5e03}`u{65e5}`u{671f}" = $article.date
+        "`u{6765}`u{6e90}`u{94fe}`u{63a5}" = $article.url
+        "`u{5185}`u{5bb9}`u{6458}`u{5f55}" = $article.excerpt
+        "`u{5ba1}`u{6838}`u{72b6}`u{6001}" = $status
+        "`u{521d}`u{7b5b}`u{63d0}`u{793a}" = "Publisher: $($article.source). Original reviewed in WeChat. $($article.topic)"
     }
     $created = Invoke-FeishuJson Post "$dailyUrl/records" @{fields = $fields} $headers
     $recordId = $created.data.record.record_id

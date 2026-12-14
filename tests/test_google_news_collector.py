@@ -96,7 +96,12 @@ def test_google_news_extracts_gbk_publisher_text_from_response_bytes(
     url = "https://local.example.cn/story"
     body = (
         '<html><head><meta charset="gbk"></head><body><article>'
-        + "高血压患者应按医嘱管理血压，关注心脑血管健康。" * 8
+        + (
+            "\u9ad8\u8840\u538b\u60a3\u8005\u5e94\u6309\u533b\u5631\u7ba1"
+            "\u7406\u8840\u538b\uff0c\u5173\u6ce8\u5fc3\u8111\u8840\u7ba1"
+            "\u5065\u5eb7\u3002"
+        )
+        * 8
         + "</article></body></html>"
     ).encode("gbk")
     response = httpx.Response(
@@ -112,11 +117,13 @@ def test_google_news_extracts_gbk_publisher_text_from_response_bytes(
         lambda *_args, **_kwargs: {"success": True, "decoded_url": url},
     )
     cfg = GoogleNewsSearchConfig(
-        query="高血压", publisher_domains=["example.cn"], publication_mode="direct"
+        query="\u9ad8\u8840\u538b",
+        publisher_domains=["example.cn"],
+        publication_mode="direct",
     )
 
     result = collector._fetch_verified_article(url, cfg, {"summary": ""})
 
     assert result is not None
-    assert "高血压" in result[1]
+    assert "\u9ad8\u8840\u538b" in result[1]
     assert "\ufffd" not in result[1]

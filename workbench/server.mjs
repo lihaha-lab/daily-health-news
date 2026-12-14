@@ -23,7 +23,7 @@ const configuredCatalog = path.join(productDirectory, 'catalog.md');
 const productCatalog = await access(configuredCatalog).then(() => configuredCatalog,
   () => path.join(productDirectory, 'catalog.example.md'));
 await access(path.join(repo, 'scripts', 'health', 'feishu-session.ps1')).catch(() => {
-  throw new Error('无法找到健康新闻仓库。请检查 WORKBENCH_NEWS_REPO 或 workbench.local.json 的 newsRepo。');
+  throw new Error('Cannot find the health-news repository. Check WORKBENCH_NEWS_REPO or newsRepo in workbench.local.json.');
 });
 await mkdir(data, { recursive: true });
 
@@ -40,7 +40,7 @@ const knownDraftsSeed = await readJson(path.join(data,'known-drafts.json'),[]);
 for (const task of state.jobs) {
   if (['running','starting','syncing'].includes(task.status)) {
     task.status = 'interrupted';
-    task.message = '执行器上次退出，保留工作记录，可手动续跑';
+    task.message = 'The previous executor stopped. Progress is preserved for manual resume.';
   }
   if (task.status === 'needs_user' && task.result && !task.result.blocker) {
     const raw = await readJson(path.join(data, task.id, 'result.json'), {}).catch(() => ({}));
@@ -83,7 +83,7 @@ function connection() {
   engine.on('notification', ({method, params}) => {
     if (method === 'account/rateLimits/updated') quotaChanged(engine, params);
     if (!active || active.engine !== engine || active.threadId !== params?.threadId) return;
-    if (method === 'error') active.job.message = String(params?.error?.message || 'Codex 正在重试连接').slice(0, 500);
+    if (method === 'error') active.job.message = String(params?.error?.message || 'Codex is retrying the connection').slice(0, 500);
     if (method === 'item/completed' && params?.item?.type === 'agentMessage') {
       active.job.message = String(params.item.text ?? '').slice(0, 1200);
     }
@@ -97,13 +97,13 @@ function connection() {
       const p = event.params;
       active.approval = {
         id: event.id, method: event.method, jobId: active.job.id,
-        reason: String(p?.reason || 'Codex 请求额外权限').slice(0, 1000),
+        reason: String(p?.reason || 'Codex requests additional permission').slice(0, 1000),
         command: typeof p?.command === 'string' ? p.command.slice(0, 1800) : null,
         cwd: typeof p?.cwd === 'string' ? p.cwd : null,
       };
       return;
     }
-    engine.rejectRequest(event.id, '工作台未接受此请求。保存断点并报告所需人工操作。');
+    engine.rejectRequest(event.id, 'The workbench did not accept this request. Save the checkpoint and report the required user action.');
   });
   engine.on('disconnect', () => {
     if (bridge?.engine === engine) bridge = null;
@@ -134,7 +134,7 @@ function refreshQuota() {
       quotaError = '';
     } catch {
       windows = null;
-      quotaError = 'Codex 额度暂时无法读取';
+      quotaError = 'Codex quota is temporarily unavailable';
     }
     return windows;
   })().finally(() => { polling = null; });
@@ -148,7 +148,7 @@ function queue(type, params, scheduled = false, sourceJobId = null, repairTarget
   if (inQueue) return inQueue;
   const job = {
     id: randomUUID(), type, params, status: 'queued', createdAt: Date.now(),
-    scheduled, sourceJobId, repairTarget, message: '等待检查额度', checkpoint: '',
+    scheduled, sourceJobId, repairTarget, message: 'Waiting for a quota check', checkpoint: '',
   };
   state.jobs.push(job);
   if (!repairTarget) state.presets[type] = params;
@@ -173,7 +173,7 @@ async function collectReadback(job, dir, output) {
     const baseline = await readJson(path.join(dir,'baseline.json'), []);
     const oldKeys = new Set(baseline);
     const rows = new Map(recentDaily(check,Infinity).filter(row =>
-      row.url && row.status === '自动选入').map(row => [originalKey(row.url),row]));
+      row.url && row.status === '\u81ea\u52a8\u9009\u5165').map(row => [originalKey(row.url),row]));
     for (const article of output.candidates) {
       const key = originalKey(article.url);
       const row = rows.get(key);
@@ -216,7 +216,7 @@ async function syncLayout(task, output) {
     if (!assigned.has(draft.issue)) {
       const group = task.prepared.selection.find(g => g.issue === draft.issue);
       const receipt = await assignIssue(repo, task.dir, group).catch(error => {
-        output.findings.push({ issue:draft.issue, article:0, check:'飞书展示期号', detail:error.message, state:'待修正', url:draft.url });
+        output.findings.push({ issue:draft.issue, article:0, check:'Feishu issue assignment', detail:error.message, state:'needs_repair', url:draft.url });
         return null;
       });
       if (receipt?.verified) assigned.add(draft.issue);
@@ -250,7 +250,7 @@ async function runJob(task) {
       job.result.written = await collectReadback(job,dir,previous);
       if (job.result.written.length >= job.params.count) {
         job.status = 'completed';
-        job.message = `飞书已回读 ${job.result.written.length} 条`;
+        job.message = `Feishu readback confirmed ${job.result.written.length} records`;
         return;
       }
     }
@@ -267,7 +267,7 @@ async function runJob(task) {
     });
     task.threadId = thread.id;
     job.status = 'running';
-    job.message = `${jobLabels[job.type]}已交给 Codex`;
+    job.message = `${jobLabels[job.type]} delegated to Codex`;
     job.startedAt ??= Date.now();
     task.lastActivity = Date.now();
     await save();
@@ -297,15 +297,15 @@ async function runJob(task) {
     job.checkpoint = output.checkpoint || job.checkpoint;
     job.message = output.summary || String(end.error?.message || job.message).slice(0, 1200);
     if (task.pauseAs) job.status = task.pauseAs;
-    else if (output.status === 'quota_paused' || /额度保护|usage limit|quota guard/i.test(job.message)) {
+    else if (output.status === 'quota_paused' || /quota guard|usage limit|quota guard/i.test(job.message)) {
       await refreshQuota();
       job.status = 'quota_paused';
       job.recheckAfter = gate(windows,state.settings).recheckAfter ?? windows?.fiveHour?.resetsAt ?? null;
     }
-    else if (output.status === 'needs_user' || output.blocker || /sandbox failed|电脑操作工具.*不可用/i.test(job.message)) {
+    else if (output.status === 'needs_user' || output.blocker || /sandbox failed|computer-use tool.*unavailable/i.test(job.message)) {
       job.status = 'needs_user';
       if (output.blocker?.type === 'windows_identity') {
-        job.message = 'Codex 已响应，但 Windows 没有授予此进程桌面工具所需的应用身份。已保留任务断点。';
+        job.message = 'Codex responded, but Windows did not provide the app identity required by desktop tools. The task checkpoint is preserved.';
       }
     }
     else if (end.status === 'completed' && output.status === 'completed' &&
@@ -315,7 +315,7 @@ async function runJob(task) {
     else job.status = 'needs_review';
   } catch (error) {
     job.status = task.pauseAs ?? 'needs_review';
-    job.message = String(error.message || '执行未完成').slice(0,700);
+    job.message = String(error.message || 'Execution incomplete').slice(0,700);
   } finally {
     active = null;
     job.updatedAt = Date.now();
@@ -351,7 +351,7 @@ async function tick() {
         await syncCollection(task,output).catch(error => { task.job.message = error.message; });
       }
       if (task.turnId && !task.approval && !task.pauseAs && Date.now() - task.lastActivity > 8 * 60_000) {
-        await interrupt(task,'interrupted','8 分钟没有接到 Codex 执行进度，可检查连接后继续');
+        await interrupt(task,'interrupted','No Codex progress for eight minutes. Check the connection before resuming.');
       }
       return;
     }
@@ -377,7 +377,7 @@ async function tick() {
     }
     const dir = path.join(data,job.id);
     job.status = 'starting';
-    job.message = '正在读回飞书并启动 Codex';
+    job.message = 'Reading back Feishu and starting Codex';
     const task = { job, dir, resultFile:path.join(dir,'result.json'), prepared:{}, lastActivity:Date.now() };
     active = task;
     await save();
@@ -405,17 +405,17 @@ async function interrupt(task, status, message) {
   if (!task.turnId) return;
   try { await task.engine.request('turn/interrupt',{threadId:task.threadId,turnId:task.turnId}); }
   catch {
-    if (active === task) task.job.message = '正在等待 Codex 回传暂停结果';
+    if (active === task) task.job.message = 'Waiting for the Codex pause result';
   }
   await save();
 }
 
 async function jsonBody(request) {
-  if (!/^application\/json(?:;|$)/i.test(request.headers['content-type'] || '')) throw new Error('需要 JSON 请求');
+  if (!/^application\/json(?:;|$)/i.test(request.headers['content-type'] || '')) throw new Error('A JSON request is required');
   let body = '';
   for await (const part of request) {
     body += part.toString('utf8');
-    if (body.length > 16_384) throw new Error('请求内容过大');
+    if (body.length > 16_384) throw new Error('Request body too large');
   }
   return JSON.parse(body);
 }
@@ -426,7 +426,7 @@ function send(response, status, value, type = 'application/json; charset=utf-8')
 }
 
 const server = createServer(async (request, response) => {
-  if (request.headers.host !== `${host}:${port}`) return send(response, 403, { error: '仅允许本机访问' });
+  if (request.headers.host !== `${host}:${port}`) return send(response, 403, { error: 'Local access only' });
   const route = new URL(request.url, origin).pathname;
   try {
     if (request.method === 'GET') {
@@ -437,15 +437,15 @@ const server = createServer(async (request, response) => {
         jobs:state.jobs.map(publicJob).filter(Boolean), windows, quotaError,
         approval:active?.approval, news, newsError, nextIssue:nextIssue(),
       });
-      return send(response, 404, { error: '找不到页面' });
+      return send(response, 404, { error: 'Page not found' });
     }
     if (request.method !== 'POST' || request.headers.origin !== origin || request.headers['x-workbench-token'] !== csrf) {
-      return send(response, 403, { error: '无效的本机请求' });
+      return send(response, 403, { error: 'Invalid local request' });
     }
     const input = await jsonBody(request);
     if (route === '/api/settings') {
       const settings = validateSettings(input);
-      if (expiredSchedule(settings)) throw new Error('单次执行日期已过，请选择新的日期。');
+      if (expiredSchedule(settings)) throw new Error('The one-time execution date has passed. Select a new date.');
       if (settings.scheduleMode !== 'off' && !state.presets[settings.scheduleTask]) {
         const preset = input.scheduleParams ?? (settings.scheduleTask === 'collect' ?
           collectDefaults : {fromIssue:settings.scheduleTask === 'review' ? Math.max(1,nextIssue()-1) : nextIssue(),count:1});
@@ -458,7 +458,7 @@ const server = createServer(async (request, response) => {
       let sourceJobId = null;
       if (input.type === 'layout' && input.sourceJobId) {
         const source = state.jobs.find(j => j.id === input.sourceJobId && j.type === 'collect');
-        if (!source || (source.result?.written?.length ?? 0) !== params.count * 5) throw new Error('采集批次条数与排版期数不匹配');
+        if (!source || (source.result?.written?.length ?? 0) !== params.count * 5) throw new Error('The collected batch count does not match the requested issue count');
         sourceJobId = source.id;
       }
       queue(input.type,params,false,sourceJobId);
@@ -466,42 +466,42 @@ const server = createServer(async (request, response) => {
     } else if (route === '/api/repair') {
       const previous = state.jobs.find(j => j.id === input.id && j.type === 'review');
       const finding = Number.isInteger(input.index) && previous?.result?.findings?.[input.index];
-      if (!finding || finding.state !== '待修正') throw new Error('找不到这项待修正问题');
-      if (/飞书|展示期号/.test(finding.check)) throw new Error('飞书期号需从对应的已核对秀米排版任务回填');
+      if (!finding || finding.state !== 'needs_repair') throw new Error('The requested repair finding was not found');
+      if (/Feishu|issue assignment/i.test(finding.check)) throw new Error('Assign Feishu issues from the corresponding verified Xiumi layout task');
       queue('review',{fromIssue:finding.issue,count:1},false,null,finding);
       lastReadAttempt = 0;
     } else if (route === '/api/quota') await refreshQuota();
     else if (route === '/api/news') await refreshNews();
     else if (route === '/api/approval') {
-      if (!active?.approval || active.job.id !== input.id || typeof input.allow !== 'boolean') throw new Error('当前没有此待确认操作');
+      if (!active?.approval || active.job.id !== input.id || typeof input.allow !== 'boolean') throw new Error('This action is not awaiting approval');
       active.engine.respond(active.approval.id, { decision: input.allow ? 'accept' : 'decline' });
       active.approval = null;
     } else if (route === '/api/pause') {
       const job = state.jobs.find(task => task.id === input.id);
-      if (!job) throw new Error('任务不存在');
+      if (!job) throw new Error('Task not found');
       if (active?.job === job && ['starting','running'].includes(job.status)) {
-        await interrupt(active,'paused','用户要求暂停，正在保留断点');
+        await interrupt(active,'paused','Pausing at the user request and preserving the checkpoint');
       } else if (['queued','quota_paused'].includes(job.status)) job.status = 'paused';
-      else throw new Error('当前任务不可暂停');
+      else throw new Error('This task cannot currently be paused');
     } else if (route === '/api/resume') {
       const job = state.jobs.find(task => task.id === input.id);
-      if (!job || !['paused','interrupted','quota_paused','needs_user','needs_review'].includes(job.status)) throw new Error('当前任务不可续跑');
+      if (!job || !['paused','interrupted','quota_paused','needs_user','needs_review'].includes(job.status)) throw new Error('This task cannot currently be resumed');
       job.status = 'queued';
       job.recheckAfter = null;
       lastReadAttempt = 0;
-    } else return send(response, 404, { error: '找不到操作' });
+    } else return send(response, 404, { error: 'Action not found' });
     await save();
     void tick().catch(() => {});
     return send(response, 200, { ok: true });
-  } catch (error) { return send(response, 400, { error: String(error.message || '操作失败').slice(0, 700) }); }
+  } catch (error) { return send(response, 400, { error: String(error.message || 'Action failed').slice(0, 700) }); }
 });
 server.on('error', error => {
-  console.error(error.code === 'EADDRINUSE' ? '工作台端口已被占用' : error.message);
+  console.error(error.code === 'EADDRINUSE' ? 'The workbench port is already in use' : error.message);
   process.exitCode = 1;
 });
 server.listen(port, host, () => {
-  console.log(`大健康新闻简报工作台 ${origin}`);
-  void save().catch(error => console.error('无法保存工作台任务状态', error.code));
+  console.log(`Health News Workbench ${origin}`);
+  void save().catch(error => console.error('Cannot save workbench task state', error.code));
   void tick().catch(() => {});
   if (process.env.WORKBENCH_SEND_NO_INITIAL_NEWS !== '1') void refreshNews();
   const timer = setInterval(() => void tick().catch(() => {}), 15_000);

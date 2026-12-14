@@ -31,3 +31,11 @@ For a full local run, copy `.env.example` to `.env`, supply your own credentials
 and use `docker compose up -d --build`.
 
 Report security-sensitive issues privately as described in `SECURITY.md`.
+## English-only content
+
+Use English for all documentation, explanations, annotations, code comments,
+interface copy, commit messages, and pull-request text. Do not add literal Han
+characters or CJK punctuation to tracked files. Preserve required external
+identities, schema names, and linguistic fixtures with ASCII Unicode escapes.
+Run `python scripts/check_english_only.py` before committing. CI runs the same
+check. Keep runtime news data and credentials local.

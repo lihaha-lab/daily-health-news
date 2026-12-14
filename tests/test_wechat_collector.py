@@ -41,8 +41,12 @@ def test_search_requests_are_spaced_without_retrying_restrictions(monkeypatch):
 
 def test_account_keywords_override_shared_keywords_without_extra_requests():
     requests = []
-    account = WechatAccount(id="a", name="跑步吧", search_keywords=["猝死", "倒地"])
-    settings = WechatSourcesConfig(keywords=["高血压"])
+    account = WechatAccount(
+        id="a",
+        name="\u8dd1\u6b65\u5427",
+        search_keywords=["\u731d\u6b7b", "\u5012\u5730"],
+    )
+    settings = WechatSourcesConfig(keywords=["\u9ad8\u8840\u538b"])
     search_date = date(2026, 10, 14)
 
     def respond(request):
@@ -61,23 +65,29 @@ def test_account_keywords_override_shared_keywords_without_extra_requests():
     assert str(requests[0].url) == build_search_url(account, expected)
 
 
-def _result(publisher="甲报", age_days=70):
+def _result(publisher="\u7532\u62a5", age_days=70):
     timestamp = int((datetime.now(UTC) - timedelta(days=age_days)).timestamp())
     return f"""<ul class="news-list"><li>
-    <h3><a href="/link?a=1">心梗有哪些警示信号</a></h3>
-    <p class="txt-info">公众号文章的搜索摘录</p>
+    <h3><a href="/link?a=1">
+    \u5fc3\u6897\u6709\u54ea\u4e9b\u8b66\u793a\u4fe1\u53f7
+    </a></h3>
+    <p class="txt-info">\u516c\u4f17\u53f7\u6587\u7ae0\u7684\u641c\u7d22\u6458\u5f55</p>
     <span class="all-time-y2">{publisher}</span>
     <script>document.write(timeConvert('{timestamp}'))</script>
     </li></ul>"""
 
 
 def test_search_matches_catalog_alias_and_preserves_excerpt():
-    account = WechatAccount(id="a", name="甲报", aliases=["甲报健康"])
-    rows = parse_search_results(_result("甲报健康"), account)
-    assert rows[0]["source"] == "甲报"
+    account = WechatAccount(
+        id="a", name="\u7532\u62a5", aliases=["\u7532\u62a5\u5065\u5eb7"]
+    )
+    rows = parse_search_results(_result("\u7532\u62a5\u5065\u5eb7"), account)
+    assert rows[0]["source"] == "\u7532\u62a5"
     assert rows[0]["_content_origin"] == "search_excerpt"
     assert rows[0]["_source_priority"] == account.authority_score
-    assert parse_search_results(_result("甲报营销号"), account) == []
+    assert (
+        parse_search_results(_result("\u7532\u62a5\u8425\u9500\u53f7"), account) == []
+    )
 
 
 def test_collector_accepts_70_day_article_without_visiting_original():
@@ -94,8 +104,12 @@ def test_collector_accepts_70_day_article_without_visiting_original():
             "url += 'weixin.qq.com/s/abc';</script>",
         )
 
-    settings = WechatSourcesConfig(enabled=True, catalog_path="test", keywords=["心梗"])
-    with WechatCollector([WechatAccount(id="a", name="甲报")], settings) as collector:
+    settings = WechatSourcesConfig(
+        enabled=True, catalog_path="test", keywords=["\u5fc3\u6897"]
+    )
+    with WechatCollector(
+        [WechatAccount(id="a", name="\u7532\u62a5")], settings
+    ) as collector:
         collector._client.close()
         collector._client = httpx.Client(transport=httpx.MockTransport(respond))
         articles, health = collector.collect_all_with_health()
@@ -105,13 +119,17 @@ def test_collector_accepts_70_day_article_without_visiting_original():
 
 
 def test_collector_rejects_older_than_90_days_before_following_link():
-    settings = WechatSourcesConfig(enabled=True, catalog_path="test", keywords=["心梗"])
+    settings = WechatSourcesConfig(
+        enabled=True, catalog_path="test", keywords=["\u5fc3\u6897"]
+    )
 
     def respond(request):
         assert request.url.path == "/weixin"
         return httpx.Response(200, text=_result(age_days=100))
 
-    with WechatCollector([WechatAccount(id="a", name="甲报")], settings) as collector:
+    with WechatCollector(
+        [WechatAccount(id="a", name="\u7532\u62a5")], settings
+    ) as collector:
         collector._client.close()
         collector._client = httpx.Client(transport=httpx.MockTransport(respond))
         articles, health = collector.collect_all_with_health()
@@ -126,7 +144,9 @@ def test_search_access_restriction_stops_remaining_accounts():
         requests.append(request)
         return httpx.Response(429)
 
-    settings = WechatSourcesConfig(enabled=True, catalog_path="test", keywords=["心梗"])
+    settings = WechatSourcesConfig(
+        enabled=True, catalog_path="test", keywords=["\u5fc3\u6897"]
+    )
     accounts = [WechatAccount(id=str(i), name=str(i)) for i in range(2)]
     with WechatCollector(accounts, settings) as collector:
         collector._client.close()
@@ -142,7 +162,10 @@ def test_resuming_keeps_keyword_position_skips_cached_links_and_exposes_challeng
 
     from condenseit.collectors.wechat import build_search_url
 
-    accounts = [WechatAccount(id="a", name="甲报"), WechatAccount(id="b", name="乙报")]
+    accounts = [
+        WechatAccount(id="a", name="\u7532\u62a5"),
+        WechatAccount(id="b", name="\u4e59\u62a5"),
+    ]
     body = _result()
     cached = parse_search_results(body, accounts[0])
     cached[0]["url"] = "https://mp.weixin.qq.com/s/one"
@@ -163,7 +186,7 @@ def test_resuming_keeps_keyword_position_skips_cached_links_and_exposes_challeng
 
     def challenge(request):
         if request.url.path == "/antispider/":
-            return httpx.Response(200, text="请输入验证码")
+            return httpx.Response(200, text="\u8bf7\u8f93\u5165\u9a8c\u8bc1\u7801")
         return respond(request)
 
     with WechatCollector(

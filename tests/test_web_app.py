@@ -52,9 +52,9 @@ def test_health_candidate_review_page(
     response = client.get("/admin/health-review", headers=_AUTH)
 
     assert response.status_code == 200
-    assert "候选审核" in response.text
-    assert "公众号来源库" in response.text
-    assert "人民日报" in response.text
+    assert "Candidate review" in response.text
+    assert "Publisher catalog" in response.text
+    assert "\u4eba\u6c11\u65e5\u62a5" in response.text
 
 
 def test_spa_shell_served_for_ui_routes(

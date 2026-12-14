@@ -879,35 +879,46 @@ def create_admin_router(
         audit = stats.get("items", []) if isinstance(stats, dict) else []
         counts = stats.get("counts", {}) if isinstance(stats, dict) else {}
         reason_labels = {
-            "previously_collected_story": "已采集过同一新闻",
-            "risk_factor_quota": "辅助主题名额已满",
-            "account_search_candidate": "公众号候选摘录",
-            "missing_title_or_original_https_url": "缺少标题或原文链接",
-            "used_in_previous_digest": "前几天的简报已使用",
-            "publication_date_unconfirmed": "发布时间未确认",
-            "publication_date_in_future": "发布时间晚于当前时间",
+            "previously_collected_story": "The same story was already collected",
+            "risk_factor_quota": "Supporting-topic quota reached",
+            "account_search_candidate": "Publisher search excerpt",
+            "missing_title_or_original_https_url": "Missing title or original URL",
+            "used_in_previous_digest": "Used in a previous briefing",
+            "publication_date_unconfirmed": "Publication date unconfirmed",
+            "publication_date_in_future": "Publication date is in the future",
             "contributor_content_requires_attribution_review": (
-                "平台用户投稿，需核实作者和来源"
+                "User-contributed content; verify the author and source"
             ),
-            "event_lead_without_confirmed_diagnosis": "人物事件线索，疾病未确认",
-            "cardiovascular_terms_only_in_body": "仅正文提及心脑血管，标题主题不明确",
-            "not_cardiovascular": "与心脑血管主题不符",
-            "sensational_headline_requires_review": "标题可能夸大，需要人工审阅",
+            ("event_lead_without_confirmed_diagnosis"): (
+                "Personal-event lead; diagnosis unconfirmed"
+            ),
+            "cardiovascular_terms_only_in_body": (
+                "Cardiovascular terms appear only in the body; headline relev"
+                "ance is unclear"
+            ),
+            "not_cardiovascular": "Outside the cardiovascular topic",
+            ("sensational_headline_requires_review"): (
+                "Potentially sensational headline; human review required"
+            ),
             "person_event_requires_source_and_cause_review": (
-                "人物事件需核实原始来源与死因"
+                "Verify the original source and cause of death for this personal event"
             ),
-            "topic_and_source_metadata_present": "通过自动主题和来源信息检查",
-            "insufficient_original_article_text": "原文内容不足，无法自动核验",
+            ("topic_and_source_metadata_present"): (
+                "Passed automatic topic and source-metadata checks"
+            ),
+            ("insufficient_original_article_text"): (
+                "Insufficient original text for automatic verification"
+            ),
         }
         audit_rows = (
             [
                 {
                     **item,
                     "status_label": {
-                        "ready": "候选",
-                        "review": "待核验",
-                        "rejected": "排除",
-                    }.get(str(item.get("status")), "未知"),
+                        "ready": "Candidate",
+                        "review": "Needs verification",
+                        "rejected": "Excluded",
+                    }.get(str(item.get("status")), "Unknown"),
                     "reason_label": reason_labels.get(
                         str(item.get("reason")), str(item.get("reason") or "")
                     ),

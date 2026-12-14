@@ -202,7 +202,7 @@ def test_cached_search_results_respect_current_source_rules() -> None:
                     publisher="Health Agency",
                     publisher_domains=["health.gov.cn"],
                     publication_mode="direct",
-                    require_keywords=["心脏"],
+                    require_keywords=["\u5fc3\u810f"],
                 ),
             ]
 
@@ -214,7 +214,7 @@ def test_cached_search_results_respect_current_source_rules() -> None:
             "url": "https://mp.weixin.qq.com/story",
             "source": "mp.weixin.qq.com",
             "category": "WeChat leads",
-            "title": "心脏新闻",
+            "title": "\u5fc3\u810f\u65b0\u95fb",
         },
         {
             "url": "https://health.gov.cn/a",
@@ -226,11 +226,11 @@ def test_cached_search_results_respect_current_source_rules() -> None:
             "url": "https://health.gov.cn/b",
             "source": "Health Agency",
             "category": "Heart health",
-            "title": "心脏健康提醒",
+            "title": "\u5fc3\u810f\u5065\u5eb7\u63d0\u9192",
         },
     ]
 
     assert [
         article["title"]
         for article in pipeline._filter_cached_articles_to_active_sources(articles)
-    ] == ["心脏健康提醒"]
+    ] == ["\u5fc3\u810f\u5065\u5eb7\u63d0\u9192"]

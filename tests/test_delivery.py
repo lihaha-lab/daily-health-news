@@ -9,32 +9,49 @@ from condenseit.publishers.delivery import (
 def test_feishu_blocks_split_long_lines_and_ignore_empty_lines() -> None:
     blocks = _feishu_digest_blocks("\n" + "x" * 1700 + "\n", "2026-10-02")
     contents = [
-        block["text"]["elements"][0]["text_run"]["content"]
-        for block in blocks[1:]
+        block["text"]["elements"][0]["text_run"]["content"] for block in blocks[1:]
     ]
     assert [len(content) for content in contents] == [800, 800, 100]
 
 
+def test_feishu_digest_normalizes_historical_labels_to_english() -> None:
+    markdown = (
+        "### 2026-09-28\uff5cExample headline\n"
+        "**\u6765\u6e90\uff1a** Example publisher\n"
+        "**\u6458\u8981\uff1a** Example summary\n"
+    )
+    blocks = _feishu_digest_blocks(markdown, "2026-09-30")
+    assert blocks[1]["heading3"]["elements"][0]["text_run"]["content"] == (
+        "Example headline"
+    )
+    contents = [
+        block["text"]["elements"][0]["text_run"]["content"] for block in blocks[2:]
+    ]
+    assert contents == ["Source:Example publisher", "Summary:Example summary"]
+
+
 def test_feishu_digest_uses_native_date_and_bold_titles() -> None:
     markdown = (
-        "# 每日心脑健康简报\n\n2026-09-29\n\n"
-        "### 2026-09-28｜别等胸痛才护心\n"
-        "**来源：** 新华社\n"
-        "**摘要：** 日常管理血压血脂，胸痛时及时就医。\n"
+        "# Daily Heart and Brain Health Briefing\n\n2026-09-29\n\n"
+        "### 2026-09-28 | Take heart health seriously before chest pain\n"
+        "**Source:** Xinhua\n"
+        "**Summary:** Manage blood pressure and lipids; seek care for chest pain.\n"
     )
     blocks = _feishu_digest_blocks(markdown, "2026-09-30")
 
     assert blocks[0] == {
         "block_type": 4,
-        "heading2": {"elements": [{"text_run": {"content": "9月30日"}}]},
+        "heading2": {"elements": [{"text_run": {"content": "09-30"}}]},
     }
     assert blocks[1]["block_type"] == 5
     assert blocks[1]["heading3"]["elements"][0]["text_run"] == {
-        "content": "别等胸痛才护心",
+        "content": "Take heart health seriously before chest pain",
         "text_element_style": {"bold": True},
     }
-    assert blocks[2]["text"]["elements"][0]["text_run"]["content"] == "来源：新华社"
-    assert blocks[3]["text"]["elements"][0]["text_run"]["content"].startswith("摘要：")
+    assert blocks[2]["text"]["elements"][0]["text_run"]["content"] == "Source:Xinhua"
+    assert blocks[3]["text"]["elements"][0]["text_run"]["content"].startswith(
+        "Summary:"
+    )
 
 
 def test_delivery_reports_missing_destinations(monkeypatch) -> None:
@@ -118,7 +135,7 @@ def test_wecom_personal_delivery_uses_app_and_member_id(monkeypatch) -> None:
     assert report["wecom_user"] == {"status": "sent", "to": "member"}
     assert send[2]["json"]["touser"] == "member"
     assert send[2]["json"]["agentid"] == 100001
-    assert send[2]["json"]["markdown"]["content"].startswith("每日健康简报")
+    assert send[2]["json"]["markdown"]["content"].startswith("Daily Health Briefing")
 
 
 def test_feishu_sharing_requires_link_read_permission(monkeypatch, tmp_path) -> None:
@@ -173,7 +190,7 @@ def test_feishu_sharing_requires_link_read_permission(monkeypatch, tmp_path) -> 
         "briefing", "app", "secret", published_at="2026-09-24T00:00:00Z"
     ).endswith("/docx/doc-1")
     create_call = next(call for call in fake.calls if call[1].endswith("/documents"))
-    assert create_call[2]["json"]["title"] == "每日健康简报 | 2026-09"
+    assert create_call[2]["json"]["title"] == "Daily Health Briefing | 2026-09"
     content_call = next(call for call in fake.calls if "/blocks/" in call[1])
     assert content_call[2]["json"]["index"] == 0
     patch_call = next(call for call in fake.calls if call[0] == "PATCH")
@@ -270,9 +287,12 @@ def test_fixed_feishu_document_prepends_without_creating_monthly_docs(
     assert _publish_feishu("briefing", "app", "secret", published_at=first) == (
         "https://example.com/base/doc"
     )
-    assert _publish_feishu(
-        "next briefing", "app", "secret", published_at="2026-10-03T00:00:00Z"
-    ) == "https://example.com/base/doc"
+    assert (
+        _publish_feishu(
+            "next briefing", "app", "secret", published_at="2026-10-03T00:00:00Z"
+        )
+        == "https://example.com/base/doc"
+    )
 
     inserts = [call for call in calls if "/blocks/" in call[1]]
     assert len(inserts) == 2

@@ -445,9 +445,7 @@ class DigestPipeline:
                 len(fresh),
             )
         else:
-            articles = self._filter_cached_articles_to_active_sources(
-                fresh
-            )
+            articles = self._filter_cached_articles_to_active_sources(fresh)
 
         before_age = len(articles)
         articles = self._filter_by_age(articles)
@@ -1294,7 +1292,7 @@ class DigestPipeline:
         video_count: int,
     ) -> str:
         lines = [
-            f"# {self.config.briefing.title}（采集预览）",
+            f"# {self.config.briefing.title} (collection preview)",
             "",
             f"_{datetime.now(UTC).isoformat()}_",
             "",

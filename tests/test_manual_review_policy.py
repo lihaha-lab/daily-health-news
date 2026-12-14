@@ -97,34 +97,53 @@ def test_feedback_reasons_are_rebuilt_and_blank_labels_are_not_negative():
     rows = [
         {
             "fields": {
-                "文本": "病例",
-                "来源链接": "https://example/a",
-                "审核状态": "入选",
+                "\u6587\u672c": "\u75c5\u4f8b",
+                "\u6765\u6e90\u94fe\u63a5": "https://example/a",
+                "\u5ba1\u6838\u72b6\u6001": "\u5165\u9009",
             }
         },
         {
             "fields": {
-                "文本": "猎奇",
-                "来源链接": "https://example/b",
-                "审核状态": "淘汰",
-                "淘汰原因": "有些过于猎奇",
+                "\u6587\u672c": "\u730e\u5947",
+                "\u6765\u6e90\u94fe\u63a5": "https://example/b",
+                "\u5ba1\u6838\u72b6\u6001": "\u6dd8\u6c70",
+                "\u6dd8\u6c70\u539f\u56e0": "\u6709\u4e9b\u8fc7\u4e8e\u730e\u5947",
             }
         },
-        {"fields": {"审核状态": "待审", "淘汰原因": "社会新闻"}},
+        {
+            "fields": {
+                "\u5ba1\u6838\u72b6\u6001": "\u5f85\u5ba1",
+                "\u6dd8\u6c70\u539f\u56e0": "\u793e\u4f1a\u65b0\u95fb",
+            }
+        },
     ]
     store = MemoryStore()
     _, count = _review_feedback(rows, store)
     profile = json.loads(store.get_setting(FEEDBACK_KEY))
     assert count == 2 and store.ratings[0][1] == 5
     assert len(profile["samples"]) == 2 and profile["active_rules"] == ["sensational"]
-    assert feedback_adjustment({"title": "抢救室报警想抽烟"}, profile)[0] < 0
-    rows[1]["fields"]["审核状态"] = "入选"
+    assert (
+        feedback_adjustment(
+            {"title": "\u62a2\u6551\u5ba4\u62a5\u8b66\u60f3\u62bd\u70df"}, profile
+        )[0]
+        < 0
+    )
+    rows[1]["fields"]["\u5ba1\u6838\u72b6\u6001"] = "\u5165\u9009"
     _review_feedback(rows, store)
     assert json.loads(store.get_setting(FEEDBACK_KEY))["active_rules"] == []
 
 
 def test_optional_rejection_reason_is_not_invented():
-    profile = feedback_profile([{"fields": {"审核状态": "淘汰", "文本": "检查"}}])
+    profile = feedback_profile(
+        [
+            {
+                "fields": {
+                    "\u5ba1\u6838\u72b6\u6001": "\u6dd8\u6c70",
+                    "\u6587\u672c": "\u68c0\u67e5",
+                }
+            }
+        ]
+    )
     assert profile["active_rules"] == []
     assert profile["samples"][0]["reason"] == ""
 
@@ -148,7 +167,7 @@ def test_all_keywords_multiple_pages_old_and_other_publishers_do_not_stop_search
         requests.append(request)
         page = int(request.url.params.get("page", "1"))
         if page == 1:
-            return httpx.Response(200, text=body("其他号", 1, "not ours"))
+            return httpx.Response(200, text=body("\u5176\u4ed6\u53f7", 1, "not ours"))
         if page == 2:
             return httpx.Response(200, text=body("N", 70, "too old"))
         if page == 3:

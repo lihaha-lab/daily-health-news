@@ -19,16 +19,32 @@ def record(number, **fields):
     return {
         "record_id": f"recExample{number}",
         "fields": {
-            "文本": f"示例新闻{number}",
-            "来源链接": original(number),
-            "发布日期": "2026-11-02",
-            "审核状态": "自动选入",
+            "\u6587\u672c": f"\u793a\u4f8b\u65b0\u95fb{number}",
+            "\u6765\u6e90\u94fe\u63a5": original(number),
+            "\u53d1\u5e03\u65e5\u671f": "2026-11-02",
+            "\u5ba1\u6838\u72b6\u6001": "\u81ea\u52a8\u9009\u5165",
             **fields,
         },
     }
 
 
 class LayoutToolsTests(unittest.TestCase):
+    def test_publisher_readback_accepts_english_and_historical_hints(self):
+        hint_field = "\u521d\u7b5b\u63d0\u793a"
+        hints = [
+            "Publisher: Example Publisher. Original reviewed in WeChat.",
+            "\u516c\u4f17\u53f7\uff1aExample Publisher\u3002",
+        ]
+        for hint in hints:
+            snapshot = {
+                "daily": [record(1, **{hint_field: hint})],
+                "reference": [],
+            }
+            output = TOOLS.prepare_queue(snapshot, "2026-11", 29)
+            self.assertEqual(
+                output["groups"][0]["articles"][0]["source"], "Example Publisher"
+            )
+
     def test_original_identity_ignores_tracking_and_parameter_order(self):
         reordered = (
             "https://mp.weixin.qq.com/s?sn=example&idx=1&mid=1&__biz=example&scene=1"
@@ -51,12 +67,24 @@ class LayoutToolsTests(unittest.TestCase):
                 record(3),
                 record(4),
                 record(5),
-                record(6, **{"审核状态": "待审"}),
-                record(7, **{"发布日期": "2026-11-31"}),
+                record(6, **{"\u5ba1\u6838\u72b6\u6001": "\u5f85\u5ba1"}),
+                record(7, **{"\u53d1\u5e03\u65e5\u671f": "2026-11-31"}),
             ],
             "reference": [
-                record(90, **{"来源链接": original(1), "展示期号": "第一期"}),
-                record(91, **{"来源链接": original(2), "审核状态": "淘汰"}),
+                record(
+                    90,
+                    **{
+                        "\u6765\u6e90\u94fe\u63a5": original(1),
+                        "\u5c55\u793a\u671f\u53f7": "\u7b2c\u4e00\u671f",
+                    },
+                ),
+                record(
+                    91,
+                    **{
+                        "\u6765\u6e90\u94fe\u63a5": original(2),
+                        "\u5ba1\u6838\u72b6\u6001": "\u6dd8\u6c70",
+                    },
+                ),
             ],
         }
         before = repr(snapshot)
@@ -84,12 +112,12 @@ class LayoutToolsTests(unittest.TestCase):
             {
                 "recordId": f"recExample{i}",
                 "url": original(i),
-                "source": "示例来源",
+                "source": "\u793a\u4f8b\u6765\u6e90",
                 "date": "2026-11-02",
-                "title": "示例标题",
-                "topic": "示例标签",
-                "summary": "示例摘要",
-                "takeaway": "示例启示",
+                "title": "\u793a\u4f8b\u6807\u9898",
+                "topic": "\u793a\u4f8b\u6807\u7b7e",
+                "summary": "\u793a\u4f8b\u6458\u8981",
+                "takeaway": "\u793a\u4f8b\u542f\u793a",
                 "imageUrl": "https://example.com/photo.png",
                 "imageVerified": True,
             }

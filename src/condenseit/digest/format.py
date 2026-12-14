@@ -33,7 +33,7 @@ def build_digest_markdown(
             lines.extend(_format_item(item))
 
     if len(lines) == 4:
-        lines.append("今日暂无符合主题的新闻。")
+        lines.append("No eligible news for this topic today.")
 
     return "\n".join(lines).strip() + "\n"
 
@@ -43,11 +43,11 @@ def _format_item(item: dict[str, Any]) -> list[str]:
     summary = (item.get("summary") or "").strip()
     source = (item.get("source") or "").strip()
     published_at = (item.get("published_at") or "").strip()
-    date = published_at[:10] if len(published_at) >= 10 else "日期未标注"
+    date = published_at[:10] if len(published_at) >= 10 else "Date not provided"
 
     return [
-        f"### {date}｜{title}",
-        f"**来源：** {source or '未标注'}",
-        f"**摘要：** {summary or '暂无摘要'}",
+        f"### {date} | {title}",
+        f"**Source:** {source or 'Not provided'}",
+        f"**Summary:** {summary or 'No summary available'}",
         "",
     ]

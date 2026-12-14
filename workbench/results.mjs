@@ -49,7 +49,7 @@ export function report(value, job, prepared = {}) {
   }
   const inRange = n => Number.isInteger(n) && n >= job.params.fromIssue && n < job.params.fromIssue + job.params.count;
   for (const finding of list(raw.findings).slice(0, 500)) {
-    if (!finding || !inRange(finding.issue) || !['通过', '待修正', '待核对'].includes(finding.state)) continue;
+    if (!finding || !inRange(finding.issue) || !['passed', 'needs_repair', 'needs_review'].includes(finding.state)) continue;
     if (!Number.isInteger(finding.article) || finding.article < 0 || finding.article > 5) continue;
     const check = clean(finding.check, 100);
     const detail = clean(finding.detail, 600);
@@ -65,7 +65,7 @@ export function report(value, job, prepared = {}) {
     const prior = drafts.get(row.issue);
     if (prior && prior.url !== row.url) {
       prior.verified = false;
-      result.findings.push({ issue: row.issue, article: 0, check: '期号重复', detail: '本轮挂载了两个不同秀米草稿。请核对后再回填。', state:'待核对' });
+      result.findings.push({ issue: row.issue, article: 0, check: 'Duplicate issue', detail: 'Two different Xiumi drafts were returned for this issue. Review before assignment.', state:'needs_review' });
       continue;
     }
     const accepted = new Map((planned.get(row.issue) ?? []).map(item => [item.recordId, item]));
@@ -88,47 +88,47 @@ export function report(value, job, prepared = {}) {
 export function recentDaily(snapshot, limit = 50) {
   return list(snapshot?.daily).map(item => {
     const f = item.fields ?? {};
-    return { recordId: item.record_id, title: clean(f['文本'], 300),
-      url: originalKey(f['来源链接']) ? f['来源链接'] : '',
-      source: clean(f['信息来源'], 120) || /^公众号：([^。]+)/.exec(f['初筛提示'] ?? '')?.[1] || '',
-      date: clean(f['发布日期'], 10), topic: '', excerpt: clean(f['内容摘录'], 1250),
-      status: clean(f['审核状态'], 20), issueName: clean(f['展示期号'], 30),
+    return { recordId: item.record_id, title: clean(f['\u6587\u672c'], 300),
+      url: originalKey(f['\u6765\u6e90\u94fe\u63a5']) ? f['\u6765\u6e90\u94fe\u63a5'] : '',
+      source: clean(f['\u4fe1\u606f\u6765\u6e90'], 120) || /^Publisher: (.+?)\. Original reviewed in WeChat\./.exec(f['\u521d\u7b5b\u63d0\u793a'] ?? '')?.[1] || /^\u516c\u4f17\u53f7\uff1a([^\u3002]+)/.exec(f['\u521d\u7b5b\u63d0\u793a'] ?? '')?.[1] || '',
+      date: clean(f['\u53d1\u5e03\u65e5\u671f'], 10), topic: '', excerpt: clean(f['\u5185\u5bb9\u6458\u5f55'], 1250),
+      status: clean(f['\u5ba1\u6838\u72b6\u6001'], 20), issueName: clean(f['\u5c55\u793a\u671f\u53f7'], 30),
     };
   }).filter(row => idPattern.test(row.recordId) && row.title)
     .sort((first, second) => second.date.localeCompare(first.date)).slice(0, limit);
 }
 
-const numbers = '零一二三四五六七八九';
+const numbers = '\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d';
 export function issueName(n) {
-  if (!Number.isInteger(n) || n < 1 || n > 999) throw new Error('期号无效');
+  if (!Number.isInteger(n) || n < 1 || n > 999) throw new Error('Invalid issue number');
   const hundred = Math.floor(n / 100);
   const ten = Math.floor(n / 10) % 10;
   const one = n % 10;
-  return '第' + (hundred ? numbers[hundred] + '百' : '') +
-    (ten ? (ten === 1 && !hundred ? '' : numbers[ten]) + '十' : hundred && one ? '零' : '') +
-    (one ? numbers[one] : '') + '期';
+  return '\u7b2c' + (hundred ? numbers[hundred] + '\u767e' : '') +
+    (ten ? (ten === 1 && !hundred ? '' : numbers[ten]) + '\u5341' : hundred && one ? '\u96f6' : '') +
+    (one ? numbers[one] : '') + '\u671f';
 }
 
 const issuesByName = new Map(Array.from({ length: 999 }, (_, i) => [issueName(i + 1), i + 1]));
 export function issueNumber(label) {
   const text = clean(label, 30);
-  const digits = /^第\s*(\d{1,3})\s*期$/.exec(text);
+  const digits = /^\u7b2c\s*(\d{1,3})\s*\u671f$/.exec(text);
   return digits ? Number(digits[1]) : issuesByName.get(text) ?? 0;
 }
 
 export function highestAssignedIssue(snapshot) {
   return [...list(snapshot?.daily), ...list(snapshot?.reference)].reduce((max, row) =>
-    Math.max(max, issueNumber(row.fields?.['展示期号'])), 0);
+    Math.max(max, issueNumber(row.fields?.['\u5c55\u793a\u671f\u53f7'])), 0);
 }
 
 export function issueSelection(snapshot, job, collectRows, priorSelection) {
   const all = recentDaily(snapshot, Infinity);
   const byId = new Map(all.map(row => [row.recordId,row]));
   const reference = list(snapshot?.reference);
-  const eligible = row => row && ['入选','自动选入'].includes(row.status) &&
+  const eligible = row => row && ['\u5165\u9009','\u81ea\u52a8\u9009\u5165'].includes(row.status) &&
     row.url && validDate(row.date) && row.date >= firstPublicationDate;
   if (priorSelection?.length) {
-    if (priorSelection.length !== job.params.count) throw new Error('已保存的选稿期数不符');
+    if (priorSelection.length !== job.params.count) throw new Error('Saved selection issue count does not match');
     return priorSelection.map((prior, i) => {
       const issue = job.params.fromIssue + i;
       const name = issueName(issue);
@@ -138,8 +138,8 @@ export function issueSelection(snapshot, job, collectRows, priorSelection) {
           rows.some((row, j) => !eligible(row) || row.url !== prior.articles[j].url ||
             (row.issueName && row.issueName !== name)) ||
           all.some(row => issueNumber(row.issueName) === issue && !ids.has(row.recordId)) ||
-          reference.some(row => issueNumber(row.fields?.['展示期号']) === issue)) {
-        throw new Error(`${name}的选稿、原文或期号已有变动，先核对飞书和秀米草稿。`);
+          reference.some(row => issueNumber(row.fields?.['\u5c55\u793a\u671f\u53f7']) === issue)) {
+        throw new Error(`Selection, originals, or assignment for ${name} changed. Review Feishu and the Xiumi draft first.`);
       }
       return { issue, issueName:name, articles:rows };
     });
@@ -156,14 +156,14 @@ export function issueSelection(snapshot, job, collectRows, priorSelection) {
     if (group.length === 5 * job.params.count) break;
   }
   if (group.length !== 5 * job.params.count) {
-    throw new Error(`本次需要 ${5 * job.params.count} 条未排期新闻，飞书回读确认可用 ${group.length} 条。`);
+    throw new Error(`This task needs ${5 * job.params.count} unassigned articles; Feishu readback confirmed ${group.length} eligible records.`);
   }
   return Array.from({ length: job.params.count }, (_, index) => {
     const issue = job.params.fromIssue + index;
     const name = issueName(issue);
     if (all.some(row => issueNumber(row.issueName) === issue) ||
-        reference.some(row => issueNumber(row.fields?.['展示期号']) === issue)) {
-      throw new Error(`${name}已有飞书稿件，调整期号或先核对原稿。`);
+        reference.some(row => issueNumber(row.fields?.['\u5c55\u793a\u671f\u53f7']) === issue)) {
+      throw new Error(`${name} already has Feishu records. Choose another issue or review the existing draft first.`);
     }
     return { issue, issueName: name, articles: group.slice(index * 5, index * 5 + 5) };
   });

@@ -21,22 +21,42 @@ def _article(title: str, content: str, *, hours_ago: int = 2) -> dict[str, str]:
 
 def test_unconfirmed_cause_of_death_is_held_as_a_lead() -> None:
     articles = [
-        _article("44岁辅警因公殉职", "当地公安部门发布讣告。"),
-        _article("49岁民警心梗去世", "媒体称其因急性心肌梗死离世。"),
-        _article("康桥运动健康季", "免费普拉提课程。"),
-        _article("社区健身活动", "活动介绍顺带提到心脏健康。"),
-        _article("普通长寿习惯", "文章谈到心脏健康与心血管风险。"),
-        _article("年度心血管死亡率报告", "报告发布了心血管死亡率数据。"),
+        _article(
+            "44\u5c81\u8f85\u8b66\u56e0\u516c\u6b89\u804c",
+            "\u5f53\u5730\u516c\u5b89\u90e8\u95e8\u53d1\u5e03\u8ba3\u544a\u3002",
+        ),
+        _article(
+            "49\u5c81\u6c11\u8b66\u5fc3\u6897\u53bb\u4e16",
+            "\u5a92\u4f53\u79f0\u5176\u56e0\u6025\u6027\u5fc3\u808c\u6897\u6b7b\u79bb\u4e16\u3002",
+        ),
+        _article(
+            "\u5eb7\u6865\u8fd0\u52a8\u5065\u5eb7\u5b63",
+            "\u514d\u8d39\u666e\u62c9\u63d0\u8bfe\u7a0b\u3002",
+        ),
+        _article(
+            "\u793e\u533a\u5065\u8eab\u6d3b\u52a8",
+            "\u6d3b\u52a8\u4ecb\u7ecd\u987a\u5e26\u63d0\u5230\u5fc3\u810f\u5065\u5eb7\u3002",
+        ),
+        _article(
+            "\u666e\u901a\u957f\u5bff\u4e60\u60ef",
+            "\u6587\u7ae0\u8c08\u5230\u5fc3\u810f\u5065\u5eb7\u4e0e\u5fc3\u8840\u7ba1\u98ce\u9669\u3002",
+        ),
+        _article(
+            "\u5e74\u5ea6\u5fc3\u8840\u7ba1\u6b7b\u4ea1\u7387\u62a5\u544a",
+            "\u62a5\u544a\u53d1\u5e03\u4e86\u5fc3\u8840\u7ba1\u6b7b\u4ea1\u7387\u6570\u636e\u3002",
+        ),
     ]
 
     ready, audit = review_health_candidates(
         articles,
-        required_keywords=["心血管", "心梗", "心脏"],
-        title_keywords=["高血压"],
+        required_keywords=["\u5fc3\u8840\u7ba1", "\u5fc3\u6897", "\u5fc3\u810f"],
+        title_keywords=["\u9ad8\u8840\u538b"],
         config=HealthReviewConfig(enabled=True),
     )
 
-    assert [item["title"] for item in ready] == ["年度心血管死亡率报告"]
+    assert [item["title"] for item in ready] == [
+        "\u5e74\u5ea6\u5fc3\u8840\u7ba1\u6b7b\u4ea1\u7387\u62a5\u544a"
+    ]
     assert [row["status"] for row in audit] == [
         "review",
         "review",
@@ -51,12 +71,14 @@ def test_unconfirmed_cause_of_death_is_held_as_a_lead() -> None:
 
 
 def test_missing_date_does_not_auto_publish() -> None:
-    article = _article("心血管疾病新报告", "报告内容")
+    article = _article(
+        "\u5fc3\u8840\u7ba1\u75be\u75c5\u65b0\u62a5\u544a", "\u62a5\u544a\u5185\u5bb9"
+    )
     article["published_at"] = ""
 
     ready, audit = review_health_candidates(
         [article],
-        required_keywords=["心血管"],
+        required_keywords=["\u5fc3\u8840\u7ba1"],
         title_keywords=[],
         config=HealthReviewConfig(enabled=True),
     )
@@ -66,12 +88,14 @@ def test_missing_date_does_not_auto_publish() -> None:
 
 
 def test_future_publication_date_is_held() -> None:
-    article = _article("心血管健康报道", "相关内容")
+    article = _article(
+        "\u5fc3\u8840\u7ba1\u5065\u5eb7\u62a5\u9053", "\u76f8\u5173\u5185\u5bb9"
+    )
     article["published_at"] = (datetime.now(UTC) + timedelta(hours=3)).isoformat()
 
     ready, audit = review_health_candidates(
         [article],
-        required_keywords=["心血管"],
+        required_keywords=["\u5fc3\u8840\u7ba1"],
         title_keywords=[],
         config=HealthReviewConfig(enabled=True),
     )
@@ -96,11 +120,14 @@ def test_previous_day_article_is_not_repackaged_as_today() -> None:
         },
     ]
     used = prior_digest_urls(digests, timezone="Asia/Shanghai", now=now)
-    article = _article("心血管健康报道", "心血管健康内容")
+    article = _article(
+        "\u5fc3\u8840\u7ba1\u5065\u5eb7\u62a5\u9053",
+        "\u5fc3\u8840\u7ba1\u5065\u5eb7\u5185\u5bb9",
+    )
 
     ready, audit = review_health_candidates(
         [article],
-        required_keywords=["心血管"],
+        required_keywords=["\u5fc3\u8840\u7ba1"],
         title_keywords=[],
         config=HealthReviewConfig(enabled=True),
         previously_used_urls=used,
@@ -136,37 +163,48 @@ def test_recent_selection_expands_from_24_to_48_hours() -> None:
 
 
 def test_generated_claim_audit_flags_invented_diagnosis_age_and_cause() -> None:
-    article = _article("社区健康讲座", "文章讨论血压和血脂管理。")
+    article = _article(
+        "\u793e\u533a\u5065\u5eb7\u8bb2\u5ea7",
+        "\u6587\u7ae0\u8ba8\u8bba\u8840\u538b\u548c\u8840\u8102\u7ba1\u7406\u3002",
+    )
     issues = generated_claim_issues(
         article,
         {
-            "hook_title": "42岁男子心梗去世",
-            "summary": "熬夜导致心梗。",
+            "hook_title": "42\u5c81\u7537\u5b50\u5fc3\u6897\u53bb\u4e16",
+            "summary": "\u71ac\u591c\u5bfc\u81f4\u5fc3\u6897\u3002",
         },
     )
 
-    assert "unsupported_claim:心梗" in issues
-    assert "unsupported_claim:去世" in issues
-    assert "unsupported_age:42岁" in issues
+    assert "unsupported_claim:\u5fc3\u6897" in issues
+    assert "unsupported_claim:\u53bb\u4e16" in issues
+    assert "unsupported_age:42\u5c81" in issues
     assert "unsupported_causation" in issues
 
 
 def test_contributor_short_text_and_alarmist_title_are_held() -> None:
     config = HealthReviewConfig(
         enabled=True,
-        contributor_markers=["本文为澎湃号作者或机构"],
-        caution_title_phrases=["当心"],
+        contributor_markers=[
+            "\u672c\u6587\u4e3a\u6f8e\u6e43\u53f7\u4f5c\u8005\u6216\u673a\u6784"
+        ],
+        caution_title_phrases=["\u5f53\u5fc3"],
         minimum_source_text_chars=30,
     )
     articles = [
-        _article("心梗住院治疗要带什么", "本文为澎湃号作者或机构在平台发布。"),
-        _article("不注意这些事，当心心梗找上门", "文章正文详细讨论心梗。" * 4),
-        _article("心梗预防新提醒", "很短"),
+        _article(
+            "\u5fc3\u6897\u4f4f\u9662\u6cbb\u7597\u8981\u5e26\u4ec0\u4e48",
+            "\u672c\u6587\u4e3a\u6f8e\u6e43\u53f7\u4f5c\u8005\u6216\u673a\u6784\u5728\u5e73\u53f0\u53d1\u5e03\u3002",
+        ),
+        _article(
+            "\u4e0d\u6ce8\u610f\u8fd9\u4e9b\u4e8b\uff0c\u5f53\u5fc3\u5fc3\u6897\u627e\u4e0a\u95e8",
+            "\u6587\u7ae0\u6b63\u6587\u8be6\u7ec6\u8ba8\u8bba\u5fc3\u6897\u3002" * 4,
+        ),
+        _article("\u5fc3\u6897\u9884\u9632\u65b0\u63d0\u9192", "\u5f88\u77ed"),
     ]
 
     ready, audit = review_health_candidates(
         articles,
-        required_keywords=["心梗"],
+        required_keywords=["\u5fc3\u6897"],
         title_keywords=[],
         config=config,
     )
@@ -181,17 +219,24 @@ def test_contributor_short_text_and_alarmist_title_are_held() -> None:
 
 def test_substantive_contributor_article_can_pass_without_person_claims() -> None:
     article = _article(
-        "心血管健康研究动态",
-        "研究介绍了血压管理与心血管风险。" * 12 + "本文为澎湃号作者或机构在平台发布。",
+        "\u5fc3\u8840\u7ba1\u5065\u5eb7\u7814\u7a76\u52a8\u6001",
+        "\u7814\u7a76\u4ecb\u7ecd\u4e86\u8840\u538b\u7ba1\u7406\u4e0e\u5fc3\u8840\u7ba1\u98ce\u9669\u3002"
+        * 12
+        + (
+            "\u672c\u6587\u4e3a\u6f8e\u6e43\u53f7\u4f5c\u8005\u6216\u673a"
+            "\u6784\u5728\u5e73\u53f0\u53d1\u5e03\u3002"
+        ),
     )
 
     ready, audit = review_health_candidates(
         [article],
-        required_keywords=["心血管"],
+        required_keywords=["\u5fc3\u8840\u7ba1"],
         title_keywords=[],
         config=HealthReviewConfig(
             enabled=True,
-            contributor_markers=["本文为澎湃号作者或机构"],
+            contributor_markers=[
+                "\u672c\u6587\u4e3a\u6f8e\u6e43\u53f7\u4f5c\u8005\u6216\u673a\u6784"
+            ],
             minimum_source_text_chars=120,
         ),
     )
@@ -202,9 +247,14 @@ def test_substantive_contributor_article_can_pass_without_person_claims() -> Non
 
 def test_garbled_source_text_is_held_for_review() -> None:
     ready, audit = review_health_candidates(
-        [_article("高血压管理新提醒", "\ufffd" * 30 + "心血管健康")],
-        required_keywords=["心血管"],
-        title_keywords=["高血压"],
+        [
+            _article(
+                "\u9ad8\u8840\u538b\u7ba1\u7406\u65b0\u63d0\u9192",
+                "\ufffd" * 30 + "\u5fc3\u8840\u7ba1\u5065\u5eb7",
+            )
+        ],
+        required_keywords=["\u5fc3\u8840\u7ba1"],
+        title_keywords=["\u9ad8\u8840\u538b"],
         config=HealthReviewConfig(enabled=True),
     )
 

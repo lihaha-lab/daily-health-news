@@ -45,112 +45,122 @@ from condenseit.store.wechat_scan import load_scan_state
 logger = logging.getLogger(__name__)
 
 _TITLE_TERMS = (
-    "心脏",
-    "心血管",
-    "心梗",
-    "心肌梗",
-    "心衰",
-    "心律",
-    "心源性",
-    "脑梗",
-    "脑出血",
-    "卒中",
-    "中风",
-    "血压",
-    "房颤",
-    "冠心病",
-    "猝死",
-    "胸痛",
-    "胸闷",
-    "心绞痛",
-    "心肺复苏",
+    "\u5fc3\u810f",
+    "\u5fc3\u8840\u7ba1",
+    "\u5fc3\u6897",
+    "\u5fc3\u808c\u6897",
+    "\u5fc3\u8870",
+    "\u5fc3\u5f8b",
+    "\u5fc3\u6e90\u6027",
+    "\u8111\u6897",
+    "\u8111\u51fa\u8840",
+    "\u5352\u4e2d",
+    "\u4e2d\u98ce",
+    "\u8840\u538b",
+    "\u623f\u98a4",
+    "\u51a0\u5fc3\u75c5",
+    "\u731d\u6b7b",
+    "\u80f8\u75db",
+    "\u80f8\u95f7",
+    "\u5fc3\u7ede\u75db",
+    "\u5fc3\u80ba\u590d\u82cf",
     "AED",
-    "动脉粥样",
-    "血脂",
+    "\u52a8\u8109\u7ca5\u6837",
+    "\u8840\u8102",
 )
 _PRIMARY_TERMS = (
-    "心梗",
-    "心肌梗",
-    "心脏骤停",
-    "心源性猝死",
-    "冠心病",
-    "心衰",
-    "心力衰竭",
-    "心律失常",
-    "房颤",
-    "心脏病",
-    "心脏",
-    "心血管",
-    "胸痛",
-    "胸闷",
+    "\u5fc3\u6897",
+    "\u5fc3\u808c\u6897",
+    "\u5fc3\u810f\u9aa4\u505c",
+    "\u5fc3\u6e90\u6027\u731d\u6b7b",
+    "\u51a0\u5fc3\u75c5",
+    "\u5fc3\u8870",
+    "\u5fc3\u529b\u8870\u7aed",
+    "\u5fc3\u5f8b\u5931\u5e38",
+    "\u623f\u98a4",
+    "\u5fc3\u810f\u75c5",
+    "\u5fc3\u810f",
+    "\u5fc3\u8840\u7ba1",
+    "\u80f8\u75db",
+    "\u80f8\u95f7",
 )
-_SECONDARY_TERMS = ("高血压", "血压", "血脂", "胆固醇")
-_BRAIN_TERMS = ("脑梗", "脑出血", "脑卒中", "中风")
+_SECONDARY_TERMS = (
+    "\u9ad8\u8840\u538b",
+    "\u8840\u538b",
+    "\u8840\u8102",
+    "\u80c6\u56fa\u9187",
+)
+_BRAIN_TERMS = (
+    "\u8111\u6897",
+    "\u8111\u51fa\u8840",
+    "\u8111\u5352\u4e2d",
+    "\u4e2d\u98ce",
+)
 _SPORTS_CONTEXT_TERMS = (
-    "跑步",
-    "跑者",
-    "跑友",
-    "马拉松",
-    "半马",
-    "全马",
-    "长跑",
-    "晨跑",
-    "夜跑",
-    "越野跑",
-    "运动",
-    "健身",
-    "打球",
-    "篮球",
-    "足球",
-    "羽毛球",
-    "骑行",
-    "游泳",
+    "\u8dd1\u6b65",
+    "\u8dd1\u8005",
+    "\u8dd1\u53cb",
+    "\u9a6c\u62c9\u677e",
+    "\u534a\u9a6c",
+    "\u5168\u9a6c",
+    "\u957f\u8dd1",
+    "\u6668\u8dd1",
+    "\u591c\u8dd1",
+    "\u8d8a\u91ce\u8dd1",
+    "\u8fd0\u52a8",
+    "\u5065\u8eab",
+    "\u6253\u7403",
+    "\u7bee\u7403",
+    "\u8db3\u7403",
+    "\u7fbd\u6bdb\u7403",
+    "\u9a91\u884c",
+    "\u6e38\u6cf3",
 )
 _SPORTS_OTHER_CAUSES = (
-    "车祸",
-    "交通事故",
-    "溺水",
-    "溺亡",
-    "失温",
-    "热射病",
-    "中暑",
-    "骨折",
-    "坠落",
-    "触电",
-    "遇袭",
-    "枪击",
-    "癌症",
-    "白血病",
-    "轻生",
+    "\u8f66\u7978",
+    "\u4ea4\u901a\u4e8b\u6545",
+    "\u6eba\u6c34",
+    "\u6eba\u4ea1",
+    "\u5931\u6e29",
+    "\u70ed\u5c04\u75c5",
+    "\u4e2d\u6691",
+    "\u9aa8\u6298",
+    "\u5760\u843d",
+    "\u89e6\u7535",
+    "\u9047\u88ad",
+    "\u67aa\u51fb",
+    "\u764c\u75c7",
+    "\u767d\u8840\u75c5",
+    "\u8f7b\u751f",
 )
 _SPORTS_ACUTE_EVENT = re.compile(
-    r"(?:突然|突发|突遭).{0,8}(?:倒地|晕倒|昏倒|昏厥|晕厥|昏迷|死亡|离世|身亡)"
-    r"|(?:倒地|晕倒|昏倒|昏厥|晕厥|昏迷).{0,8}(?:离世|死亡|身亡|抢救|急救|不治)"
-    r"|(?:赛后|赛中|完赛后|冲线后|运动[中后时]|跑步[中后时]|健身[中后时]|"
-    r"打球[中后时]|骑行[中后时]|游泳[中后时]).{0,12}"
-    r"(?:死亡|离世|身亡|倒地|晕倒|昏厥|晕厥)"
+    r"(?:\u7a81\u7136|\u7a81\u53d1|\u7a81\u906d).{0,8}(?:\u5012\u5730|\u6655\u5012|\u660f\u5012|\u660f\u53a5|\u6655\u53a5|\u660f\u8ff7|\u6b7b\u4ea1|\u79bb\u4e16|\u8eab\u4ea1)"
+    r"|(?:\u5012\u5730|\u6655\u5012|\u660f\u5012|\u660f\u53a5|\u6655\u53a5|\u660f\u8ff7).{0,8}(?:\u79bb\u4e16|\u6b7b\u4ea1|\u8eab\u4ea1|\u62a2\u6551|\u6025\u6551|\u4e0d\u6cbb)"
+    r"|(?:\u8d5b\u540e|\u8d5b\u4e2d|\u5b8c\u8d5b\u540e|\u51b2\u7ebf\u540e|\u8fd0\u52a8[\u4e2d\u540e\u65f6]|\u8dd1\u6b65[\u4e2d\u540e\u65f6]|\u5065\u8eab[\u4e2d\u540e\u65f6]|"
+    r"\u6253\u7403[\u4e2d\u540e\u65f6]|\u9a91\u884c[\u4e2d\u540e\u65f6]|\u6e38\u6cf3[\u4e2d\u540e\u65f6]).{0,12}"
+    r"(?:\u6b7b\u4ea1|\u79bb\u4e16|\u8eab\u4ea1|\u5012\u5730|\u6655\u5012|\u660f\u53a5|\u6655\u53a5)"
 )
 _PROMOTION_TERMS = (
-    "义诊活动",
-    "活动预告",
-    "活动通知",
-    "招聘",
-    "开幕式",
-    "授牌仪式",
-    "签约仪式",
-    "表彰大会",
-    "学术会议",
+    "\u4e49\u8bca\u6d3b\u52a8",
+    "\u6d3b\u52a8\u9884\u544a",
+    "\u6d3b\u52a8\u901a\u77e5",
+    "\u62db\u8058",
+    "\u5f00\u5e55\u5f0f",
+    "\u6388\u724c\u4eea\u5f0f",
+    "\u7b7e\u7ea6\u4eea\u5f0f",
+    "\u8868\u5f70\u5927\u4f1a",
+    "\u5b66\u672f\u4f1a\u8bae",
 )
 _FIELDS = (
-    ("采集日期", 1),
-    ("发布日期", 1),
-    ("信息来源", 1),
-    ("来源链接", 1),
-    ("内容摘录", 1),
-    ("初筛提示", 1),
-    ("审核状态", 3),
-    ("淘汰原因", 1),
-    ("排序分数", 2),
+    ("\u91c7\u96c6\u65e5\u671f", 1),
+    ("\u53d1\u5e03\u65e5\u671f", 1),
+    ("\u4fe1\u606f\u6765\u6e90", 1),
+    ("\u6765\u6e90\u94fe\u63a5", 1),
+    ("\u5185\u5bb9\u6458\u5f55", 1),
+    ("\u521d\u7b5b\u63d0\u793a", 1),
+    ("\u5ba1\u6838\u72b6\u6001", 3),
+    ("\u6dd8\u6c70\u539f\u56e0", 1),
+    ("\u6392\u5e8f\u5206\u6570", 2),
 )
 
 
@@ -174,12 +184,19 @@ def _sports_acute_event(title: str) -> bool:
 
 
 def _review_hint(article: dict) -> str:
-    hint = "公众号文章检索摘录；按来源表述，未独立核验事实"
+    hint = (
+        "Publisher article search excerpt; follows the source without"
+        " independent fact-checking"
+    )
     title = _headline_body(str(article.get("title") or ""))
     if _sports_acute_event(title) and not any(
         term.casefold() in title.casefold() for term in _TITLE_TERMS
     ):
-        hint += "；运动突发健康事件待人工筛选；未明确病因，不推断为心梗或心源性猝死"
+        hint += (
+            "; acute exercise-related event awaiting human screening; cau"
+            "se unconfirmed; do not infer myocardial infarction or cardia"
+            "c sudden death"
+        )
     return hint
 
 
@@ -187,15 +204,19 @@ def _topic_score(article: dict) -> int:
     title = _headline_body(str(article.get("title") or ""))
     if any(term in title for term in _PROMOTION_TERMS):
         return -100
-    if any(term in title for term in _PRIMARY_TERMS if term not in ("心脏", "心血管")):
+    if any(
+        term in title
+        for term in _PRIMARY_TERMS
+        if term not in ("\u5fc3\u810f", "\u5fc3\u8840\u7ba1")
+    ):
         return 12
-    if "猝死" in title:
+    if "\u731d\u6b7b" in title:
         return 12
     if any(term in title for term in _SECONDARY_TERMS):
         return 2
     if _sports_acute_event(title):
         return 8
-    if "心脏" in title or "心血管" in title:
+    if "\u5fc3\u810f" in title or "\u5fc3\u8840\u7ba1" in title:
         return 8
     if any(term in title for term in _BRAIN_TERMS):
         return 4
@@ -366,13 +387,17 @@ def _review_feedback(rows: list[dict], store) -> tuple[set[str], int]:
     ratings = []
     for row in rows:
         fields = row.get("fields") or {}
-        url = str(fields.get("来源链接") or "").strip()
-        day = str(fields.get("采集日期") or "")
+        url = str(fields.get("\u6765\u6e90\u94fe\u63a5") or "").strip()
+        day = str(fields.get("\u91c7\u96c6\u65e5\u671f") or "")
         if url and day:
             seen.add(f"{day}|{url}")
-        status = str(fields.get("审核状态") or "")
-        if url and status in ("入选", "淘汰") and store.has_article(url):
-            ratings.append((url, 5 if status == "入选" else 1))
+        status = str(fields.get("\u5ba1\u6838\u72b6\u6001") or "")
+        if (
+            url
+            and status in ("\u5165\u9009", "\u6dd8\u6c70")
+            and store.has_article(url)
+        ):
+            ratings.append((url, 5 if status == "\u5165\u9009" else 1))
     return seen, store.import_ratings_pairs(ratings)
 
 
@@ -381,11 +406,11 @@ def _existing_leads(rows: list[dict]) -> tuple[set[str], set[str]]:
     headlines = set()
     for row in rows:
         fields = row.get("fields") or {}
-        url = str(fields.get("来源链接") or "").strip()
-        title = str(fields.get("文本") or "").strip()
+        url = str(fields.get("\u6765\u6e90\u94fe\u63a5") or "").strip()
+        title = str(fields.get("\u6587\u672c") or "").strip()
         if url:
             urls.add(url)
-        if title and fields.get("采集日期"):
+        if title and fields.get("\u91c7\u96c6\u65e5\u671f"):
             headlines.add(_headline_key(title))
     return urls, headlines
 
@@ -436,9 +461,10 @@ def run_review_queue(
             todays_rows = [
                 row.get("fields") or {}
                 for row in old_rows
-                if (row.get("fields") or {}).get("采集日期") == day.isoformat()
+                if (row.get("fields") or {}).get("\u91c7\u96c6\u65e5\u671f")
+                == day.isoformat()
                 and article_url_is_wechat(
-                    str((row.get("fields") or {}).get("来源链接") or "")
+                    str((row.get("fields") or {}).get("\u6765\u6e90\u94fe\u63a5") or "")
                 )
             ]
             today_count = len(todays_rows)
@@ -563,13 +589,15 @@ def run_review_queue(
             seen_urls, seen_titles = _existing_leads(old_rows)
             seen_story_tokens = [
                 _story_title_tokens(
-                    _headline_body(str((row.get("fields") or {}).get("文本") or ""))
+                    _headline_body(
+                        str((row.get("fields") or {}).get("\u6587\u672c") or "")
+                    )
                 )
                 for row in old_rows
-                if (row.get("fields") or {}).get("采集日期")
+                if (row.get("fields") or {}).get("\u91c7\u96c6\u65e5\u671f")
             ]
             secondary_count = sum(
-                _topic_score({"title": str(row.get("文本") or "")}) == 2
+                _topic_score({"title": str(row.get("\u6587\u672c") or "")}) == 2
                 for row in todays_rows
             )
             added = 0
@@ -609,22 +637,25 @@ def run_review_queue(
                 if reason:
                     continue
                 fields = {
-                    "文本": re.sub(r"\s+", " ", title).strip()[:250],
-                    "采集日期": day.isoformat(),
-                    "发布日期": _publication_day(article),
-                    "信息来源": str(article.get("source") or "")[:150],
-                    "来源链接": url,
-                    "内容摘录": re.sub(
+                    "\u6587\u672c": re.sub(r"\s+", " ", title).strip()[:250],
+                    "\u91c7\u96c6\u65e5\u671f": day.isoformat(),
+                    "\u53d1\u5e03\u65e5\u671f": _publication_day(article),
+                    "\u4fe1\u606f\u6765\u6e90": str(article.get("source") or "")[:150],
+                    "\u6765\u6e90\u94fe\u63a5": url,
+                    "\u5185\u5bb9\u6458\u5f55": re.sub(
                         r"\s+", " ", str(article.get("content") or "")
                     ).strip()[:250],
-                    "初筛提示": _review_hint(article)
+                    "\u521d\u7b5b\u63d0\u793a": _review_hint(article)
                     + (
-                        "；人工反馈匹配：" + ", ".join(article["feedback_rules"])
+                        "; Human feedback match: "
+                        + ", ".join(article["feedback_rules"])
                         if article["feedback_rules"]
                         else ""
                     ),
-                    "审核状态": "待审",
-                    "排序分数": round(float(article["review_score"]), 2),
+                    "\u5ba1\u6838\u72b6\u6001": "\u5f85\u5ba1",
+                    "\u6392\u5e8f\u5206\u6570": round(
+                        float(article["review_score"]), 2
+                    ),
                 }
                 _api(
                     client,

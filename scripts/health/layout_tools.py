@@ -58,35 +58,44 @@ def prepare_queue(snapshot, month, starting_issue, reserved=()):
     daily = snapshot["daily"]
     reference = snapshot["reference"]
     used = {
-        maybe_key(row["fields"].get("来源链接"))
+        maybe_key(row["fields"].get("\u6765\u6e90\u94fe\u63a5"))
         for row in daily + reference
-        if row["fields"].get("展示期号")
+        if row["fields"].get("\u5c55\u793a\u671f\u53f7")
     }
     rejected = [
-        row["fields"] for row in reference if row["fields"].get("审核状态") == "淘汰"
+        row["fields"]
+        for row in reference
+        if row["fields"].get("\u5ba1\u6838\u72b6\u6001") == "\u6dd8\u6c70"
     ]
-    rejected_urls = {maybe_key(fields.get("来源链接")) for fields in rejected}
-    rejected_titles = {normalize_title(fields.get("文本")) for fields in rejected}
+    rejected_urls = {
+        maybe_key(fields.get("\u6765\u6e90\u94fe\u63a5")) for fields in rejected
+    }
+    rejected_titles = {
+        normalize_title(fields.get("\u6587\u672c")) for fields in rejected
+    }
     reserved_keys = {
-        maybe_key(row["fields"].get("来源链接"))
+        maybe_key(row["fields"].get("\u6765\u6e90\u94fe\u63a5"))
         for row in daily + reference
         if row["record_id"] in reserved
     }
     selected, excluded, seen = [], [], set()
     for row in sorted(
         daily,
-        key=lambda item: (str(item["fields"].get("发布日期", "")), item["record_id"]),
+        key=lambda item: (
+            str(item["fields"].get("\u53d1\u5e03\u65e5\u671f", "")),
+            item["record_id"],
+        ),
     ):
         fields = row["fields"]
-        published = fields.get("发布日期", "")
+        published = fields.get("\u53d1\u5e03\u65e5\u671f", "")
         if (
-            fields.get("审核状态") != "自动选入"
-            or fields.get("展示期号")
+            fields.get("\u5ba1\u6838\u72b6\u6001") != "\u81ea\u52a8\u9009\u5165"
+            or fields.get("\u5c55\u793a\u671f\u53f7")
             or not isinstance(published, str)
             or not published.startswith(month + "-")
         ):
             continue
-        url_key = maybe_key(fields.get("来源链接"))
+        url_key = maybe_key(fields.get("\u6765\u6e90\u94fe\u63a5"))
         try:
             date.fromisoformat(published)
             valid_date = True
@@ -101,7 +110,7 @@ def prepare_queue(snapshot, month, starting_issue, reserved=()):
             reason = "already_assigned_original"
         elif (
             url_key in rejected_urls
-            or normalize_title(fields.get("文本")) in rejected_titles
+            or normalize_title(fields.get("\u6587\u672c")) in rejected_titles
         ):
             reason = "human_rejected_original_or_title"
         elif url_key in seen:
@@ -110,17 +119,24 @@ def prepare_queue(snapshot, month, starting_issue, reserved=()):
             excluded.append({"recordId": row["record_id"], "reason": reason})
             continue
         seen.add(url_key)
-        publisher = re.search(r"公众号：(.+?)。", fields.get("初筛提示", ""))
+        publisher = re.search(
+            r"^Publisher: (.+?)\. Original reviewed in WeChat\.",
+            fields.get("\u521d\u7b5b\u63d0\u793a", ""),
+        ) or re.search(
+            r"\u516c\u4f17\u53f7\uff1a(.+?)\u3002",
+            fields.get("\u521d\u7b5b\u63d0\u793a", ""),
+        )
         selected.append(
             {
                 "recordId": row["record_id"],
-                "sourceTable": "每日新闻",
-                "reportedTitle": fields.get("文本", ""),
+                "sourceTable": "\u6bcf\u65e5\u65b0\u95fb",
+                "reportedTitle": fields.get("\u6587\u672c", ""),
                 "date": published,
-                "url": fields["来源链接"],
-                "summary": fields.get("内容摘录", ""),
-                "source": fields.get("信息来源") or (publisher[1] if publisher else ""),
-                "originalStatus": fields["审核状态"],
+                "url": fields["\u6765\u6e90\u94fe\u63a5"],
+                "summary": fields.get("\u5185\u5bb9\u6458\u5f55", ""),
+                "source": fields.get("\u4fe1\u606f\u6765\u6e90")
+                or (publisher[1] if publisher else ""),
+                "originalStatus": fields["\u5ba1\u6838\u72b6\u6001"],
                 "imageUrl": None,
                 "sourceVerification": "not_verified_in_this_run",
                 "cloudAssigned": False,
@@ -167,7 +183,11 @@ def fetch_source(article, output_directory):
         )
         blocked = not content or any(
             marker in text[:6000]
-            for marker in ("环境异常", "访问过于频繁", "该内容已被发布者删除")
+            for marker in (
+                "\u73af\u5883\u5f02\u5e38",
+                "\u8bbf\u95ee\u8fc7\u4e8e\u9891\u7e41",
+                "\u8be5\u5185\u5bb9\u5df2\u88ab\u53d1\u5e03\u8005\u5220\u9664",
+            )
         )
         if not blocked:
             body = content[1].split("<script", 1)[0]

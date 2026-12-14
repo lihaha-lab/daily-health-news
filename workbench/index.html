@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>大健康新闻简报 · 工作台</title>
+  <title>Health News Briefing | Workbench</title>
   <style>
     :root{color-scheme:light;--nav:#142b32;--nav-fg:#d9e8e7;--surface:#f5f7f7;--card:#fff;--ink:#163238;--muted:#53696c;--line:#dfe8e7;--teal:#0d6b62;--mint:#e9f5f0;--amber:#805619;--amber-bg:#fff4e4;--white:#fff}
     *{box-sizing:border-box}
@@ -135,52 +135,52 @@
 <body>
   <div class="shell">
     <aside class="navigation">
-      <div class="brand"><span class="brand-icon" aria-hidden="true"></span><div><strong>大健康新闻简报</strong><small>编辑工作台</small></div></div>
-      <nav aria-label="工作台页面">
-        <a href="#collect" data-page="collect"><span class="nav-icon" aria-hidden="true">≡</span>新闻摘取</a>
-        <a href="#layout" data-page="layout"><span class="nav-icon" aria-hidden="true">▤</span>秀米排版</a>
-        <a href="#review" data-page="review"><span class="nav-icon check" aria-hidden="true">✓</span>检查核对</a>
+      <div class="brand"><span class="brand-icon" aria-hidden="true"></span><div><strong>Health News Briefing</strong><small>Editorial workbench</small></div></div>
+      <nav aria-label="Workbench pages">
+        <a href="#collect" data-page="collect"><span class="nav-icon" aria-hidden="true">≡</span>Collect news</a>
+        <a href="#layout" data-page="layout"><span class="nav-icon" aria-hidden="true">▤</span>Xiumi layout</a>
+        <a href="#review" data-page="review"><span class="nav-icon check" aria-hidden="true">✓</span>Review results</a>
       </nav>
-      <div class="sidebar-foot"><b>运行记录</b>按任务查看进度和异常</div>
+      <div class="sidebar-foot"><b>Task history</b>View progress and issues by task</div>
     </aside>
     <main class="main" id="view"></main>
   </div>
   <dialog id="quota-settings" class="settings-dialog" aria-labelledby="quota-settings-title">
     <form id="quota-form">
       <header class="settings-head">
-        <div><h2 id="quota-settings-title">额度与定时</h2><p>全工作台生效</p></div>
-        <button type="button" class="btn" data-close-settings aria-label="关闭额度与定时">关闭</button>
+        <div><h2 id="quota-settings-title">Quota and schedule</h2><p>Applies across the workbench</p></div>
+        <button type="button" class="btn" data-close-settings aria-label="Close quota and schedule">Close</button>
       </header>
       <div class="settings-content">
         <section class="settings-section">
-          <h3>低额度暂停</h3>
+          <h3>Pause at quota floors</h3>
           <div class="settings-fields">
-            <label class="field">五小时剩余额度 (%)<input type="number" name="shortFloor" min="0" max="99" step="1" required></label>
-            <label class="field">每周剩余额度 (%)<input type="number" name="weekFloor" min="0" max="99" step="1" required></label>
+            <label class="field">Five-hour quota remaining (%)<input type="number" name="shortFloor" min="0" max="99" step="1" required></label>
+            <label class="field">Weekly quota remaining (%)<input type="number" name="weekFloor" min="0" max="99" step="1" required></label>
           </div>
-          <p>任一额度到达停线时，保存进度并暂停。现行额度保护若先触发，按实际停点执行。</p>
+          <p>Save progress and pause when either quota reaches its floor. Follow any earlier stop enforced by the active quota guard.</p>
         </section>
         <section class="settings-section">
-          <label class="switch-row">额度恢复后从断点续跑<input type="checkbox" name="autoResume"></label>
+          <label class="switch-row">Resume from the checkpoint after quota recovery<input type="checkbox" name="autoResume"></label>
           <div id="resume-fields" class="settings-fields">
-            <label class="field">额度检查间隔<select name="checkInterval"><option value="15">每 15 分钟</option><option value="30">每 30 分钟</option><option value="60">每小时</option></select></label>
+            <label class="field">Quota recheck interval<select name="checkInterval"><option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option></select></label>
           </div>
-          <p>两项额度都读到可用且高于各自停线后，续跑因额度暂停的任务。</p>
+          <p>Resume quota-paused tasks only after both windows are readable, available, and above their respective floors.</p>
         </section>
         <section class="settings-section">
-          <div class="setting-timezone"><h3>定时启动</h3><span>北京时间（UTC+8）</span></div>
+          <div class="setting-timezone"><h3>Scheduled start</h3><span>Asia/Shanghai (UTC+8)</span></div>
           <div class="settings-fields">
-            <label class="field">执行频率<select name="scheduleMode"><option value="off">关闭</option><option value="once">单次</option><option value="daily">每天</option></select></label>
-            <label class="field" id="schedule-task">任务<select name="scheduleTask"><option value="collect">新闻摘取</option><option value="layout">秀米排版</option><option value="review">检查核对</option></select></label>
+            <label class="field">Frequency<select name="scheduleMode"><option value="off">Off</option><option value="once">Once</option><option value="daily">Daily</option></select></label>
+            <label class="field" id="schedule-task">Task<select name="scheduleTask"><option value="collect">Collect news</option><option value="layout">Xiumi layout</option><option value="review">Review results</option></select></label>
           </div>
           <div class="settings-fields" id="schedule-time-fields">
-            <label class="field" id="schedule-date">启动日期<input type="date" name="scheduleDate"></label>
-            <label class="field">启动时间<input type="time" name="scheduleTime"></label>
+            <label class="field" id="schedule-date">Start date<input type="date" name="scheduleDate"></label>
+            <label class="field">Start time<input type="time" name="scheduleTime"></label>
           </div>
-          <p>到点先查额度，符合设定后启动这项任务。</p>
+          <p>At the scheduled time, check the quotas before starting the selected task.</p>
         </section>
       </div>
-      <footer class="settings-footer"><p>设置保存在本机</p><button class="btn primary" type="submit">保存设置</button></footer>
+      <footer class="settings-footer"><p>Settings are stored locally</p><button class="btn primary" type="submit">Save settings</button></footer>
     </form>
   </dialog>
   <script type="module" src="/app.js"></script>

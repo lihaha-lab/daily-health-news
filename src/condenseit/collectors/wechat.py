@@ -97,7 +97,7 @@ def parse_search_results(body: str, account: WechatAccount) -> list[dict]:
                 "_source_priority": account.authority_score,
                 "_source_region": account.province,
                 "_source_category": account.category,
-                "category": "心脑血管公众号候选",
+                "category": "Cardiovascular publisher candidate",
                 "published_at": published.isoformat(),
                 "discovery_url": urljoin(_SEARCH_ORIGIN, links[0].get("href") or ""),
                 "_content_origin": "search_excerpt",
@@ -180,7 +180,11 @@ class WechatCollector:
             response.raise_for_status()
             if any(
                 marker in response.text
-                for marker in ("请输入验证码", "访问过于频繁", "antispider")
+                for marker in (
+                    "\u8bf7\u8f93\u5165\u9a8c\u8bc1\u7801",
+                    "\u8bbf\u95ee\u8fc7\u4e8e\u9891\u7e41",
+                    "antispider",
+                )
             ):
                 raise SearchBlockedError(
                     "Search service requested verification", str(response.url)

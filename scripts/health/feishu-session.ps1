@@ -46,8 +46,8 @@ function Open-HealthFeishuSession([string]$EnvFile) {
     $headers = @{Authorization = "Bearer $($auth.tenant_access_token)"}
     $root = "$api/bitable/v1/apps/$($config.FEISHU_BITABLE_APP_TOKEN)/tables"
     $tables = @(Read-FeishuPages $root $headers)
-    $daily = @($tables | Where-Object name -CEQ '每日新闻')
-    $review = @($tables | Where-Object name -CEQ '新闻调试表格')
+    $daily = @($tables | Where-Object name -CEQ "`u{6bcf}`u{65e5}`u{65b0}`u{95fb}")
+    $review = @($tables | Where-Object name -CEQ "`u{65b0}`u{95fb}`u{8c03}`u{8bd5}`u{8868}`u{683c}")
     if ($daily.Count -ne 1 -or $review.Count -ne 1 -or
         $review[0].table_id -cne $config.FEISHU_REVIEW_TABLE_ID -or
         $daily[0].table_id -ceq $review[0].table_id) {

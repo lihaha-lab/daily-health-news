@@ -148,7 +148,7 @@ def _publish_feishu(
             return document_url
 
         if not document_id:
-            payload: dict[str, object] = {"title": f"每日健康简报 | {month}"}
+            payload: dict[str, object] = {"title": f"Daily Health Briefing | {month}"}
             if folder_token:
                 payload["folder_token"] = folder_token
             create_response = _request_with_retry(
@@ -307,16 +307,18 @@ def _publish_bitable(
             url = str(article.get("url") or "").strip()
             if not url or url in seen:
                 continue
-            title = str(article.get("hook_title") or article.get("title") or "健康新闻")
+            title = str(
+                article.get("hook_title") or article.get("title") or "Health news"
+            )
             title = " ".join(title.split())[:80]
             fields: dict[str, object] = {
-                "日期": briefing_day,
-                "吸睛标题": title,
-                "来源链接": url,
-                "信息来源": str(article.get("source") or "")[:200],
-                "简短看点": str(article.get("tldr") or article.get("summary") or "")[
-                    :500
-                ],
+                "\u65e5\u671f": briefing_day,
+                "\u5438\u775b\u6807\u9898": title,
+                "\u6765\u6e90\u94fe\u63a5": url,
+                "\u4fe1\u606f\u6765\u6e90": str(article.get("source") or "")[:200],
+                "\u7b80\u77ed\u770b\u70b9": str(
+                    article.get("tldr") or article.get("summary") or ""
+                )[:500],
             }
             response = _request_with_retry(
                 client,
@@ -359,7 +361,7 @@ def _save_seen_urls(path: Path, urls: set[str]) -> None:
 def _feishu_digest_blocks(markdown_text: str, day: str) -> list[dict[str, object]]:
     """Turn the compact digest into native Feishu blocks without Markdown marks."""
     published = datetime.fromisoformat(day)
-    date_label = f"{published.month}月{published.day}日"
+    date_label = f"{published.month:02d}-{published.day:02d}"
     blocks: list[dict[str, object]] = [
         {
             "block_type": 4,
@@ -379,10 +381,13 @@ def _feishu_digest_blocks(markdown_text: str, day: str) -> list[dict[str, object
         bold = line.startswith("### ")
         if bold:
             line = line[4:]
-            line = re.sub(r"^\d{4}-\d{2}-\d{2}｜", "", line)
-        line = line.replace("**来源：**", "来源：", 1)
-        line = line.replace("**摘要：**", "摘要：", 1)
-        line = re.sub(r"^(来源：|摘要：)\s+", r"\1", line)
+            line = re.sub(r"^\d{4}-\d{2}-\d{2}(?:\uff5c|\s*\|\s*)", "", line)
+        # Normalize historical external labels without changing article text.
+        line = line.replace("**\u6765\u6e90\uff1a**", "**Source:**", 1)
+        line = line.replace("**\u6458\u8981\uff1a**", "**Summary:**", 1)
+        line = line.replace("**Source:**", "Source:", 1)
+        line = line.replace("**Summary:**", "Summary:", 1)
+        line = re.sub(r"^(Source:|Summary:)\s+", r"\1", line)
         for start in range(0, len(line), 800):
             run: dict[str, object] = {"content": line[start : start + 800]}
             if bold:
@@ -399,11 +404,11 @@ def _feishu_digest_blocks(markdown_text: str, day: str) -> list[dict[str, object
 def _publish_wecom(markdown_text: str, webhook: str, document_url: str) -> None:
     lines = [line.strip() for line in markdown_text.splitlines() if line.strip()]
     excerpt = "\n".join(lines[:12])
-    content = "每日健康简报\n" + excerpt
+    content = "Daily Health Briefing\n" + excerpt
     if document_url:
-        content += f"\n\n[查看飞书完整简报]({document_url})"
+        content += f"\n\n[View the complete briefing in Feishu]({document_url})"
     if len(content) > 4000:
-        content = content[:3950] + "\n\n内容较长，请查看完整简报。"
+        content = content[:3950] + "\n\nSee the complete briefing for the full content."
     with httpx.Client(timeout=30) as client:
         response = _request_with_retry(
             client,
@@ -429,11 +434,11 @@ def _publish_wecom_user(
         "WECOM_API_BASE_URL", "https://qyapi.weixin.qq.com"
     ).rstrip("/")
     lines = [line.strip() for line in markdown_text.splitlines() if line.strip()]
-    content = "每日健康简报\n" + "\n".join(lines[:12])
+    content = "Daily Health Briefing\n" + "\n".join(lines[:12])
     if document_url:
-        content += f"\n\n[查看飞书完整简报]({document_url})"
+        content += f"\n\n[View the complete briefing in Feishu]({document_url})"
     if len(content) > 2048:
-        content = content[:1980] + "\n\n内容较长，请查看完整简报。"
+        content = content[:1980] + "\n\nSee the complete briefing for the full content."
 
     with httpx.Client(timeout=30) as client:
         token_response = _request_with_retry(

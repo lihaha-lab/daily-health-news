@@ -9,41 +9,89 @@ from zoneinfo import ZoneInfo
 
 FEEDBACK_KEY = "wechat_review_feedback"
 REASON_RULES = {
-    "tutorial": (("方法指导", "操作教程"), ("测血压", "测量方法", "正确方法")),
-    "sensational": (("猎奇",), ("报警", "抢救室", "想抽烟", "想吸烟")),
-    "social": (("社会新闻",), ("改嫁", "婆婆", "撑起", "七口之家")),
-    "infrastructure": (
-        ("aed新闻", "aed相关", "aed和业务无关", "设施建设"),
-        ("AED", "配置", "征求意见"),
+    "tutorial": (
+        ("\u65b9\u6cd5\u6307\u5bfc", "\u64cd\u4f5c\u6559\u7a0b"),
+        ("\u6d4b\u8840\u538b", "\u6d4b\u91cf\u65b9\u6cd5", "\u6b63\u786e\u65b9\u6cd5"),
     ),
-    "off_topic": (("小肠健康",), ("小肠", "人体最长器官")),
-    "announcement": (("活动预告",), ("活动预告", "会客室", "即将举办")),
+    "sensational": (
+        ("\u730e\u5947",),
+        (
+            "\u62a5\u8b66",
+            "\u62a2\u6551\u5ba4",
+            "\u60f3\u62bd\u70df",
+            "\u60f3\u5438\u70df",
+        ),
+    ),
+    "social": (
+        ("\u793e\u4f1a\u65b0\u95fb",),
+        ("\u6539\u5ac1", "\u5a46\u5a46", "\u6491\u8d77", "\u4e03\u53e3\u4e4b\u5bb6"),
+    ),
+    "infrastructure": (
+        (
+            "aed\u65b0\u95fb",
+            "aed\u76f8\u5173",
+            "aed\u548c\u4e1a\u52a1\u65e0\u5173",
+            "\u8bbe\u65bd\u5efa\u8bbe",
+        ),
+        ("AED", "\u914d\u7f6e", "\u5f81\u6c42\u610f\u89c1"),
+    ),
+    "off_topic": (
+        ("\u5c0f\u80a0\u5065\u5eb7",),
+        ("\u5c0f\u80a0", "\u4eba\u4f53\u6700\u957f\u5668\u5b98"),
+    ),
+    "announcement": (
+        ("\u6d3b\u52a8\u9884\u544a",),
+        ("\u6d3b\u52a8\u9884\u544a", "\u4f1a\u5ba2\u5ba4", "\u5373\u5c06\u4e3e\u529e"),
+    ),
 }
 
 # These rules inspect the headline, not incidental mentions in a long article.
-# Reasons such as “普通建议” and “质量不高” have no reliable keyword equivalent;
+# Reasons such as "general advice" and "low quality" have no reliable keyword
+# equivalent;
 # keep those decisions as examples instead of inventing blanket topic bans.
 HEADLINE_REASON_RULES = {
-    "stent_focus": (("支架系列",), ("支架",)),
+    "stent_focus": (("\u652f\u67b6\u7cfb\u5217",), ("\u652f\u67b6",)),
     "diet_focus": (
-        ("饮食习惯与业务无关", "引导使用低钠盐"),
-        ("缺钾", "低钾", "低钠盐"),
+        (
+            "\u996e\u98df\u4e60\u60ef\u4e0e\u4e1a\u52a1\u65e0\u5173",
+            "\u5f15\u5bfc\u4f7f\u7528\u4f4e\u94a0\u76d0",
+        ),
+        ("\u7f3a\u94be", "\u4f4e\u94be", "\u4f4e\u94a0\u76d0"),
     ),
     "debunking_focus": (
-        ("辟谣系列",),
-        ("辟谣", "骗局", "诈骗", "成本30元"),
+        ("\u8f9f\u8c23\u7cfb\u5217",),
+        ("\u8f9f\u8c23", "\u9a97\u5c40", "\u8bc8\u9a97", "\u6210\u672c30\u5143"),
     ),
     "clinical_detail": (
-        ("专业医疗解决方案", "超声类检测"),
-        ("超声", "核磁", "介入治疗", "冠心病需要分而治之"),
+        (
+            "\u4e13\u4e1a\u533b\u7597\u89e3\u51b3\u65b9\u6848",
+            "\u8d85\u58f0\u7c7b\u68c0\u6d4b",
+        ),
+        (
+            "\u8d85\u58f0",
+            "\u6838\u78c1",
+            "\u4ecb\u5165\u6cbb\u7597",
+            "\u51a0\u5fc3\u75c5\u9700\u8981\u5206\u800c\u6cbb\u4e4b",
+        ),
     ),
     "academic_focus": (
-        ("过于学术", "过于专业"),
-        ("随访研究", "荟萃分析", "jama"),
+        ("\u8fc7\u4e8e\u5b66\u672f", "\u8fc7\u4e8e\u4e13\u4e1a"),
+        ("\u968f\u8bbf\u7814\u7a76", "\u835f\u8403\u5206\u6790", "jama"),
     ),
     "institutional_news": (
-        ("歌功颂德", "科普活动的新闻", "纯新闻"),
-        ("当选", "义诊活动", "主题宣传活动", "认证现场核查", "项目公告", "磋商公告"),
+        (
+            "\u6b4c\u529f\u9882\u5fb7",
+            "\u79d1\u666e\u6d3b\u52a8\u7684\u65b0\u95fb",
+            "\u7eaf\u65b0\u95fb",
+        ),
+        (
+            "\u5f53\u9009",
+            "\u4e49\u8bca\u6d3b\u52a8",
+            "\u4e3b\u9898\u5ba3\u4f20\u6d3b\u52a8",
+            "\u8ba4\u8bc1\u73b0\u573a\u6838\u67e5",
+            "\u9879\u76ee\u516c\u544a",
+            "\u78cb\u5546\u516c\u544a",
+        ),
     ),
 }
 
@@ -52,20 +100,52 @@ HEADLINE_REASON_RULES = {
 HEADLINE_REASON_RULES.update(
     {
         "rescue_success_focus": (
-            ("不要这种急救成功",),
-            ("暖医瞬间", "教科书式急救", "接力救援", "挽回生命", "抢回生命"),
+            ("\u4e0d\u8981\u8fd9\u79cd\u6025\u6551\u6210\u529f",),
+            (
+                "\u6696\u533b\u77ac\u95f4",
+                "\u6559\u79d1\u4e66\u5f0f\u6025\u6551",
+                "\u63a5\u529b\u6551\u63f4",
+                "\u633d\u56de\u751f\u547d",
+                "\u62a2\u56de\u751f\u547d",
+            ),
         ),
         "brain_focus": (
-            ("这是脑中风", "这是脑卒中", "这是脑相关", "这是脑出血", "这是眼中风"),
-            ("脑卒中", "脑中风", "脑梗", "脑出血", "眼中风"),
+            (
+                "\u8fd9\u662f\u8111\u4e2d\u98ce",
+                "\u8fd9\u662f\u8111\u5352\u4e2d",
+                "\u8fd9\u662f\u8111\u76f8\u5173",
+                "\u8fd9\u662f\u8111\u51fa\u8840",
+                "\u8fd9\u662f\u773c\u4e2d\u98ce",
+            ),
+            (
+                "\u8111\u5352\u4e2d",
+                "\u8111\u4e2d\u98ce",
+                "\u8111\u6897",
+                "\u8111\u51fa\u8840",
+                "\u773c\u4e2d\u98ce",
+            ),
         ),
         "hypertension_focus": (
-            ("不要血压", "不要高血压", "主要是血压", "这是高血压"),
-            ("高血压", "降压", "稳住血压", "血压忽高忽低"),
+            (
+                "\u4e0d\u8981\u8840\u538b",
+                "\u4e0d\u8981\u9ad8\u8840\u538b",
+                "\u4e3b\u8981\u662f\u8840\u538b",
+                "\u8fd9\u662f\u9ad8\u8840\u538b",
+            ),
+            (
+                "\u9ad8\u8840\u538b",
+                "\u964d\u538b",
+                "\u7a33\u4f4f\u8840\u538b",
+                "\u8840\u538b\u5ffd\u9ad8\u5ffd\u4f4e",
+            ),
         ),
         "clinical_followup_focus": (
-            ("恢复实验", "医学用药提醒"),
-            ("心肌纤维化", "术后康复", "出院后擅自停药"),
+            ("\u6062\u590d\u5b9e\u9a8c", "\u533b\u5b66\u7528\u836f\u63d0\u9192"),
+            (
+                "\u5fc3\u808c\u7ea4\u7ef4\u5316",
+                "\u672f\u540e\u5eb7\u590d",
+                "\u51fa\u9662\u540e\u64c5\u81ea\u505c\u836f",
+            ),
         ),
     }
 )
@@ -103,22 +183,22 @@ def feedback_profile(rows):
     active_rules = set()
     for row in rows:
         fields = row.get("fields") or {}
-        status = str(fields.get("审核状态") or "").strip()
-        if status not in ("入选", "淘汰"):
+        status = str(fields.get("\u5ba1\u6838\u72b6\u6001") or "").strip()
+        if status not in ("\u5165\u9009", "\u6dd8\u6c70"):
             continue
-        reason = str(fields.get("淘汰原因") or "").strip()
+        reason = str(fields.get("\u6dd8\u6c70\u539f\u56e0") or "").strip()
         samples.append(
             {
                 "record_id": row.get("record_id", ""),
-                "title": str(fields.get("文本") or ""),
+                "title": str(fields.get("\u6587\u672c") or ""),
                 "status": status,
                 "reason": reason,
-                "url": str(fields.get("来源链接") or ""),
-                "source": str(fields.get("信息来源") or ""),
-                "excerpt": str(fields.get("内容摘录") or ""),
+                "url": str(fields.get("\u6765\u6e90\u94fe\u63a5") or ""),
+                "source": str(fields.get("\u4fe1\u606f\u6765\u6e90") or ""),
+                "excerpt": str(fields.get("\u5185\u5bb9\u6458\u5f55") or ""),
             }
         )
-        if status == "淘汰" and reason:
+        if status == "\u6dd8\u6c70" and reason:
             for name, (reason_terms, _terms) in (
                 REASON_RULES | HEADLINE_REASON_RULES
             ).items():
@@ -140,7 +220,7 @@ def feedback_adjustment(article, profile):
         if key and _headline_key(sample.get("title")) == key
     }
     if len(labels) == 1:
-        selected = "入选" in labels
+        selected = "\u5165\u9009" in labels
         return (8 if selected else -8), [
             "reviewed_selected" if selected else "reviewed_rejected"
         ]

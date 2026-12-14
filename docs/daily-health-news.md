@@ -1,22 +1,22 @@
-# 新闻工作流运行说明
+# News Workflow Operations
 
-默认健康主题用[Windows 工作台](../workbench/README.md)完成微信采集、飞书回读和秀米排版。详见[桌面流程](health-desktop-workflow.md)。
+The default health edition uses the [Windows workbench](../workbench/README.md) for WeChat collection, Feishu readback, and Xiumi layout. See the [desktop workflow](health-desktop-workflow.md).
 
-## 查看历史审核
+## Historical review
 
-Docker 管理页可查阅历史审核、来源目录和日志。需要时在仓库根目录运行：
+The Docker administration interface provides historical reviews, source catalogs, and logs. From the repository root:
 
 ```powershell
 Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-在本机打开 [管理页](http://localhost:8899)。该主题的旧采集入口和服务器端定时已停用。工作台在本机连到登录后的微信、浏览器和 Codex。
+Open the local [administration page](http://localhost:8899). The legacy collection entry point and server-side schedule are disabled for this edition. The workbench connects to signed-in local WeChat, browser, and Codex sessions.
 
-## 其他主题
+## Other topic packs
 
-其他主题可使用独立配置或通过 `TOPIC_PACK` 选择相应主题包。通用抓取器、模型、简报定时与飞书投递由各主题的配置决定。见[配置说明](configuration.md)和[部署说明](deployment.md)。
+Use a separate configuration or select a pack with `TOPIC_PACK`. Each pack controls its collectors, models, briefing schedule, and Feishu delivery. See [configuration](configuration.md) and [deployment](deployment.md).
 
-## 数据迁移
+## Migration
 
-保存 `.env`、`data/`、`storage/`、`logs/` 和 `backups/`。Windows 工作台另外保存 `workbench/data/`、本机配置和实际商品素材。按[工作台配置](../workbench/README.md)恢复。
+Preserve local `.env`, `data/`, `storage/`, `logs/`, and `backups/`. Also preserve `workbench/data/`, local workbench configuration, and actual product assets. Restore them using the [workbench guide](../workbench/README.md).

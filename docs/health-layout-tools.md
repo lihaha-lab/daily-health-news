@@ -1,78 +1,78 @@
-# 排版辅助工具与代码归档
+# Layout Tools and Code Archive
 
-2026-12-14 整理。新闻采集和秀米排版任务已按用户要求停止，不再自动续做。当前操作仅为代码归档。
+Archived on 2026-12-14. The user stopped the continuous news-collection and Xiumi-layout task. Code archiving does not resume it.
 
-## 代码位置
+## Source map
 
-| 目录 | 内容 |
+| Directory | Contents |
 | --- | --- |
-| `workbench/` | 本机网页、后台、额度读取、任务调度、飞书快照和期号回填 |
-| `scripts/health/` | 飞书会话、增量写入、快照导出、HTML 排版和本地辅助工具 |
-| `src/condenseit/` | 新闻后台、审核规则、采集和简报服务 |
-| `frontend/` | 原有后台前端 |
-| `tests/`、`workbench/workflow.test.mjs` | 离线验证 |
+| `workbench/` | Local interface, backend, quota reading, scheduling, Feishu snapshots, and issue assignment |
+| `scripts/health/` | Feishu sessions, incremental appends, snapshot export, HTML rendering, and local helpers |
+| `src/condenseit/` | News backend, review policy, collectors, and briefing services |
+| `frontend/` | Original administration frontend |
+| `tests/` and `workbench/workflow.test.mjs` | Offline verification |
 
-仓库中的工作台版本比旧的独立 `health-brief-workbench` 目录更新，因此保留仓库版本。旧运行目录中的 `prepare_queue.py`、`fetch_sources.py`、`render_preflight.py` 合并到 `scripts/health/layout_tools.py`。原来写死的期号、记录编号、商品素材和编辑文案由输入文件提供，避免将本机业务数据混进源码。
+The repository workbench is newer than the old standalone `health-brief-workbench` copy and remains authoritative. The run-directory scripts `prepare_queue.py`, `fetch_sources.py`, and `render_preflight.py` were consolidated into `scripts/health/layout_tools.py`. Previously hardcoded issue numbers, record IDs, product assets, and editorial copy now come from local inputs.
 
-## 离线准备队列
+## Prepare a local queue
 
 ```sh
 python scripts/health/layout_tools.py queue data/review-before.json data/queue-new.json --month 2026-11 --starting-issue 29
 ```
 
-输入是飞书快照，包含 `daily`、`reference` 两个记录数组。工具只选指定月份、未排期且状态为“自动选入”的记录，按发布日期从早到晚排序，每五条一组。排除已展示、人工淘汰和同原文重复项。可重复传入 `--reserve-record-id`，预留其他任务使用的记录及其同原文。
+The input snapshot contains `daily` and `reference` record arrays. Select automatically chosen, unassigned articles in the requested month, oldest first, in groups of five. Exclude previously assigned originals, human rejections, and duplicate originals. Repeat `--reserve-record-id` to reserve articles and their duplicate originals for another task.
 
-队列仅为候选，必须另行核对同事件去重、选题适配、实际来源和配图。工具不改飞书状态或展示期号。
+A queue remains a candidate list. Separately verify event deduplication, topic suitability, actual sources, and images. This tool does not change Feishu review states or issue assignments.
 
-## 公开原文读取
+## Read public originals
 
 ```sh
 python scripts/health/layout_tools.py fetch data/issue-input.json data/source-readback-new
 ```
 
-支持文章数组、含 `articles` 的单期对象或含 `groups` 的队列。每条包含 `recordId` 和公众号长期 `url`。只进行普通公开 HTTP 读取，最多三个并发；新建目录保存 HTML 和 `source-readback.json`，不登录或绕过验证。
+Input can be an article array, an issue with `articles`, or a queue with `groups`. Each article supplies `recordId` and a stable WeChat `url`. Ordinary public HTTP requests use at most three concurrent workers. A new output directory stores HTML and `source-readback.json`. The tool does not log in or bypass verification.
 
-`body_available_needs_editor_review` 只表示取得了疑似正文，仍需编辑核读。`blocked_or_no_article_body` 不能证明链接失效，也不能被记作原文已核读。输出包含真实业务记录，应留在本地 `data/`。
+`body_available_needs_editor_review` means that a probable article body was retrieved; editorial review is still required. `blocked_or_no_article_body` does not prove that a link is dead and must not be recorded as successful original review. Outputs contain real business records and belong in local `data/`.
 
-## 本地预检与排版
+## Local preflight and rendering
 
 ```sh
 python scripts/health/layout_tools.py preflight data/issue-input.json data/preflight-new.json --readbacks data/source-readback-new/source-readback.json
 node scripts/health/render-issue.mjs data/issue-input.json data/issue-new.html
 ```
 
-预检检查五条新闻、五个稳定且不同的公众号链接及文本字段，并单独记录原文 HTTP 可用性、图片核验标记。保存回读、小屏复核和飞书同步始终为未完成，不能用本地结果代替平台验收。预检回执、HTML 输出都拒绝覆盖已有文件。
+Preflight checks five articles, five distinct stable originals, and required text fields. It separately records HTTP body availability and image-verification flags. Cloud save/readback, mobile acceptance, and Feishu synchronization remain false. Preflight receipts and HTML output refuse to overwrite existing files.
 
-HTML 渲染器需要完整的五条新闻及可加载的 HTTPS 图片；字段见[桌面工作流](health-desktop-workflow.md)。本地 HTML 是备稿，实际秀米草稿仍需在编辑器中核验。
+The HTML renderer requires five complete articles and loadable HTTPS images. See the [desktop workflow](health-desktop-workflow.md). Local HTML remains a draft until reviewed in the actual editor.
 
-## 固定格式
+## Formatting contract
 
-- 速览使用独立编号栏和可伸缩标题栏；换行与标题首字对齐。
-- 新闻标题 15px 加粗，红底白字标签 11px；摘要、启示标签 12px 暗红加粗，正文 14px、行距 1.8。
-- 新闻卡片边框 1px `#e8e4db`，圆角 12px；来源 12px 灰色，保留原文发布日期和独立原文入口。
-- 每条有配图；资料图、示意图、AI 图明确标注，不能称作本案现场图。封面从当期正文图选择。
-- 默认商品为十二导联心电记录仪、养心能量包。血压相关话题可加预适应训练；商品相关性不构成疗效依据。
-- 商品统一为全宽原生卡片：18px 标题、等宽图片、说明、独立左对齐的暗红加粗下划线入口、居中 128px 二维码。保留完整链接参数，不删除 `butler_id` 或 `referrer`。
-- 检查刊头和页尾期号、全部占位、标题孤行、图注、卡片间距及小屏效果。保存后刷新回读，通过后才回填展示期号。没有发布指令时仅保存草稿。
+- Use independent overview number and headline columns, with wrapped headlines aligned to their first character.
+- News headlines are 15px bold; topic labels are 11px white on dark red. Summary and takeaway labels are 12px dark-red bold, with 14px body text and 1.8 line height.
+- News cards have a 1px `#e8e4db` border and 12px radius. Sources are 12px gray and retain each original date and independent original link.
+- Every article needs an image. Label file photos, illustrations, and AI images accurately; do not present them as case-scene photographs. Choose the cover from the current issue's body images.
+- Default products are the 12-lead ECG recorder and Heart Care Energy Pack. Blood-pressure topics may include Preconditioning Training. Product relevance is not evidence of medical efficacy.
+- Use one full-width native product-card design: 18px title, equal-width image, description, separate left-aligned dark-red bold underlined details link, and centered 128px QR code. Preserve complete `butler_id` and `referrer` parameters.
+- Check masthead and footer issue numbers, placeholders, short final lines, captions, spacing, and mobile appearance. Save, refresh, and read back before assigning the issue in Feishu. Publish only with an explicit publishing instruction.
 
-## 停止时的稿件状态
+## State when stopped
 
-| 期号 | 已记录状态 | 尚未完成 |
+| Issue | Recorded result | Remaining work |
 | --- | --- | --- |
-| 24 | 版式已保存并回读 | 飞书 22/24 映射待单独核对 |
-| 25 | 文字与商品入口已保存 | 现有图片及整期小屏待完整复核 |
-| 26 | 文字和商品区已保存 | 五张图片、封面、整期复核 |
-| 27 | 排版复核、保存回读、飞书期号回填已完成 | 两张既有 AI 图已明确标注，不能称作五张原文照片 |
-| 28 | 全文、三商品卡、四张既有图和封面已保存 | 第五张配图、补图后复核及飞书回填 |
-| 29 | 五条正文、速览、五个原文链接、小行动、话题、文末期号已保存；两商品链接参数已核对 | 五张配图、封面、部分边框、换行和最终小屏复核；未回填飞书 |
+| 24 | Formatting saved and read back | Separately verify the Feishu issue 22/24 mapping |
+| 25 | Text and product entries saved | Recheck existing images and the whole mobile layout |
+| 26 | Text and product section saved | Five images, cover, and final review |
+| 27 | Layout review, save/readback, and Feishu issue assignment complete | Two existing AI images are explicitly labeled; do not describe all five images as original photographs |
+| 28 | Text, three product cards, four existing images, and cover saved | Fifth image, post-image review, and Feishu assignment |
+| 29 | Five bodies, overview, five original links, action, discussion, and footer saved; two complete product links checked | Five images, cover, some borders and line wrapping, final mobile review; no Feishu assignment |
 
-详细业务快照、候选、实际链接、图片、工具结果和回执保留在本机，未纳入公开仓库。停止状态不表示这些草稿已全部验收；恢复任何排版或采集均需新的用户指令。
+Detailed business snapshots, candidates, actual links, images, tool results, and receipts remain local and were excluded from the public repository. A stopped task does not mean every draft passed acceptance. Resume collection or layout only after a new user instruction.
 
-## 验证
+## Verification
 
 ```sh
 node --test workbench/workflow.test.mjs
 python -m unittest discover -s tests -p test_layout_tools.py
 ```
 
-以上验证无需飞书凭证，不访问微信或秀米，不发布内容。
+These checks need no Feishu credentials, do not access WeChat or Xiumi, and do not publish content.

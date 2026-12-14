@@ -1,66 +1,80 @@
-model: "${OLLAMA_MODEL:-qwen2.5:3b}"
+# English editorial guidance; source-language search terms retain exact escaped values.
+model: ${OLLAMA_MODEL:-qwen2.5:3b}
 max_articles_per_digest: 5
 balance_digest_categories: true
 max_articles_per_category: 5
 max_article_age_hours: 2160
 preferred_languages: []
-digest_language: "zh"
+digest_language: zh
 max_key_takeaways: 2
 max_summary_paragraphs: 1
 summarize_workers: 2
-
 briefing:
-  title: "每日心脑健康简报"
-  audience: "中国大陆普通居民，关注心脏及心脑血管健康"
+  title: Daily Heart and Brain Health Briefing
+  audience: Ordinary mainland-China readers interested in heart and cardiovascular health
   editorial_guidance:
-    - "优先心梗、心脏骤停、猝死、冠心病、心衰及心律失常；高血压、血脂作为辅助主题"
-    - "在微信全局搜索中发现可信公众号原文，明确区分发布日期与采集日期"
-    - "简报仅呈现日期、加粗标题、来源和内容摘要；原文链接保留在新闻表格"
-    - "摘要简洁易懂，只按来源实际表达概括；搜索摘录不完整时不得补写正文事实"
-    - "人物事件只按公众号原文表述，不推断死亡原因或将相关性说成因果"
-    - "有原文依据时可提醒关注心脑健康，不承诺保健产品疗效或给出个体化诊疗建议"
-    - "数据报道注明统计年份和范围，不把旧数据描述为当年的最新统计"
-  disclaimer: ""
-
+  - Prioritize myocardial infarction, cardiac arrest, sudden death, coronary disease, heart failure, and
+    arrhythmia; treat blood pressure and lipids as supporting topics
+  - Discover credible originals through global WeChat search and distinguish publication dates from collection
+    dates
+  - Show only the date, bold title, source, and summary; keep original links in the news table
+  - Use concise, accessible summaries faithful to the source; do not invent body facts from incomplete
+    search excerpts
+  - Report personal events only as stated in originals; do not infer causes of death or present correlation
+    as causation
+  - Offer source-supported health awareness without product-efficacy promises or individualized medical
+    advice
+  - Identify the reference year and scope of statistics; do not describe old data as current
+  disclaimer: ''
 schedule:
-  timezone: "Asia/Shanghai"
+  timezone: Asia/Shanghai
   times: []
-
-# Retained for reference and review history. The desktop workbench searches
-# WeChat globally and does not use this catalog as a collection queue.
 wechat_sources:
   enabled: true
-  catalog_path: "wechat_news_sources_cn.yaml"
-  keywords: ["心梗", "心脏骤停", "猝死", "心衰", "房颤", "卒中", "高血压"]
-
-# These checks apply only when digest publishing is enabled again.
-# Human review collection uses the source excerpt and does not fact-check claims.
+  catalog_path: wechat_news_sources_cn.yaml
+  keywords:
+  - "\u5FC3\u6897"
+  - "\u5FC3\u810F\u9AA4\u505C"
+  - "\u731D\u6B7B"
+  - "\u5FC3\u8870"
+  - "\u623F\u98A4"
+  - "\u5352\u4E2D"
+  - "\u9AD8\u8840\u538B"
 health_review:
   enabled: true
   desktop_only: true
   require_publication_date: true
   hold_person_events: true
   minimum_source_text_chars: 120
-  selection_windows_hours: [24, 168, 720, 2160]
+  selection_windows_hours:
+  - 24
+  - 168
+  - 720
+  - 2160
   target_articles: 3
-
-exclude_keywords: ["sponsored", "advertorial", "promotional campaign"]
+exclude_keywords:
+- sponsored
+- advertorial
+- promotional campaign
 required_topic_keywords:
-  - "心脏"
-  - "心血管"
-  - "心梗"
-  - "心肌梗"
-  - "心衰"
-  - "心律"
-  - "心源性"
-  - "冠心病"
-  - "房颤"
-  - "猝死"
-  - "脑梗"
-  - "脑出血"
-  - "卒中"
-required_title_keywords: ["高血压", "血压", "血脂", "胆固醇"]
-
+- "\u5FC3\u810F"
+- "\u5FC3\u8840\u7BA1"
+- "\u5FC3\u6897"
+- "\u5FC3\u808C\u6897"
+- "\u5FC3\u8870"
+- "\u5FC3\u5F8B"
+- "\u5FC3\u6E90\u6027"
+- "\u51A0\u5FC3\u75C5"
+- "\u623F\u98A4"
+- "\u731D\u6B7B"
+- "\u8111\u6897"
+- "\u8111\u51FA\u8840"
+- "\u5352\u4E2D"
+required_title_keywords:
+- "\u9AD8\u8840\u538B"
+- "\u8840\u538B"
+- "\u8840\u8102"
+- "\u80C6\u56FA\u9187"
 relevance:
   min_ratings_for_learning: 5
   tfidf_preference_weight: 0.35
@@ -68,22 +82,31 @@ relevance:
   source_preference_weight: 0.3
   rating_decay_half_life_days: 30
   implicit_signal_weight: 0.5
-  embedding_provider: "off"
+  embedding_provider: 'off'
   semantic_dedup_enabled: false
   llm_rerank_enabled: false
   initial_keywords:
-    high: ["心脏", "心血管", "心梗", "心肌梗", "心脏骤停", "冠心病", "猝死"]
-    medium: ["心衰", "房颤", "卒中", "高血压", "血脂"]
-
+    high:
+    - "\u5FC3\u810F"
+    - "\u5FC3\u8840\u7BA1"
+    - "\u5FC3\u6897"
+    - "\u5FC3\u808C\u6897"
+    - "\u5FC3\u810F\u9AA4\u505C"
+    - "\u51A0\u5FC3\u75C5"
+    - "\u731D\u6B7B"
+    medium:
+    - "\u5FC3\u8870"
+    - "\u623F\u98A4"
+    - "\u5352\u4E2D"
+    - "\u9AD8\u8840\u538B"
+    - "\u8840\u8102"
 output:
-  format: "both"
-  path: "data/digests"
-
+  format: both
+  path: data/digests
 llm:
-  provider: "ollama"
-  ollama_host: "${OLLAMA_HOST:-http://ollama:11434}"
+  provider: ollama
+  ollama_host: ${OLLAMA_HOST:-http://ollama:11434}
   manage_lifecycle: false
-
 vps:
   enabled: false
-  host: ""
+  host: ''

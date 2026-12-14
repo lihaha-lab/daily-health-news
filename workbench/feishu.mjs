@@ -15,16 +15,16 @@ export function runFeishu(repo, script, args) {
     });
     const timer = setTimeout(() => {
       ps.kill();
-      reject(new Error('飞书请求超时，请核对登录状态和网络'));
+      reject(new Error('Feishu request timed out. Check the configuration and network.'));
     }, 100_000);
     ps.once('error', () => {
       clearTimeout(timer);
-      reject(new Error('无法启动 PowerShell 7，或健康新闻项目路径无效'));
+      reject(new Error('Cannot start PowerShell 7, or the health-news repository path is invalid'));
     });
     ps.once('exit', code => {
       clearTimeout(timer);
       if (code === 0) resolve();
-      else reject(new Error(`飞书脚本未完成（退出代码 ${code ?? '信号'}）。检查项目中的飞书配置与连通性`));
+      else reject(new Error(`Feishu script did not complete (exit code ${code ?? 'signal'}). Check the project Feishu configuration and connection`));
     });
   });
 }
@@ -55,8 +55,8 @@ export async function append(repo, dir, job, rows) {
   }
   const results = await parse(receipt);
   return news.flatMap(article => {
-    const row = results.find(row => row.title === article.title && row.date === article.date && row.source === article.source && row.status === '自动选入');
-    return row ? [{ ...article, recordId: row.id, status: '自动选入', verified: true }] : [];
+    const row = results.find(row => row.title === article.title && row.date === article.date && row.source === article.source && row.status === '\u81ea\u52a8\u9009\u5165');
+    return row ? [{ ...article, recordId: row.id, status: '\u81ea\u52a8\u9009\u5165', verified: true }] : [];
   });
 }
 
@@ -67,7 +67,7 @@ export async function recoverReceipts(dir, job, names) {
     const candidateRows = await parse(path.join(dir,name.replace('receipt-','candidates-'))).catch(() => []);
     for (const record of known) {
       const source = candidateRows.find(row => row.title === record.title && row.date === record.date && row.source === record.source);
-      if (source && /^rec[A-Za-z0-9]+$/.test(record.id) && record.status === '自动选入') {
+      if (source && /^rec[A-Za-z0-9]+$/.test(record.id) && record.status === '\u81ea\u52a8\u9009\u5165') {
         found.set(originalKey(source.url),{ ...source, recordId:record.id, status:record.status, verified:true });
       }
     }
