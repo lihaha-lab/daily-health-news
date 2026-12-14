@@ -20,6 +20,8 @@
 
 飞书凭证、任务状态、回执和实际商品素材保存在本机。仓库提供工作台源码和配置模板。迁移时按[工作台配置](workbench/README.md)带上所需的本机资料。
 
+排版辅助脚本、固定格式、离线验证和停止时的稿件状态见[排版工具归档](docs/health-layout-tools.md)。2026-12-14 的连续采集与排版任务已停止，代码归档不触发续跑。
+
 ## 开源来源
 
 本项目基于 [CondenseIt](https://github.com/wildlifechorus/condenseit)，遵循原项目的 [MIT 许可证](LICENSE)。原项目说明见 [上游 README](docs/upstream-readme.md)。

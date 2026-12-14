@@ -31,3 +31,7 @@ node scripts/health/render-issue.mjs data/issue.json data/issue.html
 输入 JSON 字段为 `number`、`title`、`intro`、`action`、`discussion`、`footer`、`articles` 和可选的 `products`。五条新闻各提供 `topic`、`title`、`imageUrl`、`summary`、`takeaway`、`source`、`date`、`url`。商品项包含 `title`、`imageUrl`、`description`、`url` 和可选的 `qrUrl`，最多四项。默认搭配心电记录仪和养心能量包，经筋理疗或预适应训练视当期选题加挂。图片使用编辑器可加载的 HTTPS 地址。第二期起刊头不显示日期，来源行保留原文发布日期。
 
 生成的 HTML 是可预览的排版底稿。将内容复制到秀米后检查手机端标题缩进、五张图、五篇原文链接及商品入口，再保存草稿。秀米复制、公众号草稿保存、平台支持的商品入口和发布都在对应编辑器内进行。将凭证、真实快照、候选和回执留在本地。
+
+血压相关话题可搭配预适应训练。所有商品使用相同的全宽卡片：标题、等宽商品图、说明、独立左对齐的详情入口、居中 128px 二维码。链接完整保留 `butler_id`、`referrer` 等参数。商品说明不添加未经证实的疗效承诺。
+
+本地队列准备、公开原文读取、预检和停止状态见[排版工具归档](health-layout-tools.md)。通过本地预检不等于秀米保存、刷新回读或小屏复核完成。

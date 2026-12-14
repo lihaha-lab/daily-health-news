@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Archive the stopped health-layout task and document uniform product cards and remaining draft checks.
+- Consolidate local queue preparation, public-source readback and preflight helpers into `scripts/health/layout_tools.py`, with configurable inputs and protected receipts.
+- Add offline checks for stable-original deduplication, human-review exclusions and local/cloud acceptance boundaries.
+
 - Admin: OPML import/export, HTMX-enhanced sources table, per-source health after collects.
 - Admin: Ollama pull/delete from LLM settings (host from config).
 - Preferences: TF-IDF style cosine boost from ratings (`relevance.tfidf_preference_weight`).
